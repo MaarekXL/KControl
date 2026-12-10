@@ -1,8 +1,8 @@
 using System.Net.Http;
 using System.Text.Json;
-using KeryxControl.Models;
+using PmnMinerApp.Models;
 
-namespace KeryxControl.Services;
+namespace PmnMinerApp.Services;
 
 public sealed class MinerStatsService : IDisposable
 {

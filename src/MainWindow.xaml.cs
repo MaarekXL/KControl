@@ -5,13 +5,13 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
-using KeryxControl.Infrastructure;
-using KeryxControl.Models;
-using KeryxControl.Services;
-using KeryxControl.ViewModels;
+using PmnMinerApp.Infrastructure;
+using PmnMinerApp.Models;
+using PmnMinerApp.Services;
+using PmnMinerApp.ViewModels;
 using Microsoft.Win32;
 
-namespace KeryxControl;
+namespace PmnMinerApp;
 
 public partial class MainWindow : Window
 {
@@ -25,7 +25,6 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         WindowsAppearance.UseDarkCaption(this);
-        Icon = _tray.WindowIcon;
         DataContext = _vm;
         Loaded += Window_Loaded;
         StateChanged += Window_StateChanged;
@@ -56,7 +55,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "Keryx Control", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(ex.Message, "PMN Miner App", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -80,6 +79,11 @@ public partial class MainWindow : Window
     {
         if (!_initialized || sender is not ComboBox { SelectedItem: ComboBoxItem item } || item.Tag is not string language) return;
         _vm.SetLanguage(language);
+    }
+
+    private void ShowRewards_Click(object sender, RoutedEventArgs e)
+    {
+        new RewardsWindow(_vm) { Owner = this }.ShowDialog();
     }
 
     private void OpenEscrow_Click(object sender, RoutedEventArgs e) => new EscrowWindow { Owner = this, DataContext = _vm }.ShowDialog();
@@ -175,7 +179,7 @@ public partial class MainWindow : Window
 
     private void MiningHealthAlert_Raised(MiningHealthAlert alert)
     {
-        var title = Application.Current.TryFindResource("TrayAlertTitle") as string ?? "Keryx Control";
+        var title = Application.Current.TryFindResource("TrayAlertTitle") as string ?? "PMN Miner App";
         var key = alert.Kind == MiningHealthAlertKind.ZeroHashrate ? "TrayZeroHashrate" : "TrayHighTemperature";
         var template = Application.Current.TryFindResource(key) as string ?? key;
         var message = alert.Value is double value ? string.Format(template, value) : template;
@@ -203,7 +207,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "Keryx Control", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(ex.Message, "PMN Miner App", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -216,7 +220,7 @@ public partial class MainWindow : Window
         {
             var answer = MessageBox.Show(
                 Application.Current.TryFindResource("ExitConfirmation") as string ?? "Stop Keryx processes and exit?",
-                Application.Current.TryFindResource("ExitTitle") as string ?? "Keryx Control",
+                Application.Current.TryFindResource("ExitTitle") as string ?? "PMN Miner App",
                 MessageBoxButton.YesNo, MessageBoxImage.Question);
             if (answer != MessageBoxResult.Yes) return;
         }

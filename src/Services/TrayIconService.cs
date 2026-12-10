@@ -3,12 +3,10 @@ using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
 using System.Windows;
-using System.Windows.Interop;
-using System.Windows.Media.Imaging;
-using KeryxControl.Models;
+using PmnMinerApp.Models;
 using WinForms = System.Windows.Forms;
 
-namespace KeryxControl.Services;
+namespace PmnMinerApp.Services;
 
 public sealed class TrayIconService : IDisposable
 {
@@ -25,12 +23,14 @@ public sealed class TrayIconService : IDisposable
 
     public TrayIconService()
     {
+        using var markStream = Application.GetResourceStream(new Uri("/PmnMinerApp;component/Resources/PmnMark.png", UriKind.Relative)).Stream;
+        using var mark = Image.FromStream(markStream);
         _icons = new()
         {
-            [TrayIconState.Stopped] = CreateIcon(Color.FromArgb(154, 163, 184)),
-            [TrayIconState.Warning] = CreateIcon(Color.FromArgb(242, 184, 75)),
-            [TrayIconState.Mining] = CreateIcon(Color.FromArgb(34, 229, 234)),
-            [TrayIconState.Error] = CreateIcon(Color.FromArgb(255, 95, 115))
+            [TrayIconState.Stopped] = CreateIcon(mark, Color.FromArgb(154, 163, 184)),
+            [TrayIconState.Warning] = CreateIcon(mark, Color.FromArgb(242, 184, 75)),
+            [TrayIconState.Mining] = CreateIcon(mark, Color.FromArgb(34, 229, 234)),
+            [TrayIconState.Error] = CreateIcon(mark, Color.FromArgb(255, 95, 115))
         };
 
         _openItem = new WinForms.ToolStripMenuItem();
@@ -68,17 +68,6 @@ public sealed class TrayIconService : IDisposable
     public event Action? StartRequested;
     public event Action? StopRequested;
     public event Action? ExitRequested;
-
-    public System.Windows.Media.ImageSource WindowIcon
-    {
-        get
-        {
-            var source = Imaging.CreateBitmapSourceFromHIcon(_icons[TrayIconState.Mining].Handle,
-                Int32Rect.Empty, BitmapSizeOptions.FromWidthAndHeight(32, 32));
-            source.Freeze();
-            return source;
-        }
-    }
 
     public void SetLanguage(string? language)
     {
@@ -122,22 +111,19 @@ public sealed class TrayIconService : IDisposable
         foreach (var icon in _icons.Values) icon.Dispose();
     }
 
-    private static Icon CreateIcon(Color accent)
+    private static Icon CreateIcon(Image mark, Color accent)
     {
         using var bitmap = new Bitmap(32, 32, PixelFormat.Format32bppArgb);
         using (var graphics = Graphics.FromImage(bitmap))
         {
             graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            graphics.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+            graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
             graphics.Clear(Color.Transparent);
-            using var background = new SolidBrush(Color.FromArgb(6, 10, 24));
-            using var border = new Pen(accent, 2.4f);
-            graphics.FillEllipse(background, 2, 2, 28, 28);
-            graphics.DrawEllipse(border, 2.5f, 2.5f, 27, 27);
-            using var font = new Font("Segoe UI", 17, System.Drawing.FontStyle.Bold, GraphicsUnit.Pixel);
-            using var brush = new SolidBrush(accent);
-            using var format = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
-            graphics.DrawString("K", font, brush, new RectangleF(2, 1, 28, 29), format);
+            graphics.DrawImage(mark, new Rectangle(1, 0, 27, 27));
+            using var ring = new SolidBrush(Color.FromArgb(6, 10, 24));
+            using var status = new SolidBrush(accent);
+            graphics.FillEllipse(ring, 19, 19, 12, 12);
+            graphics.FillEllipse(status, 21, 21, 8, 8);
         }
 
         var handle = bitmap.GetHicon();

@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 
-namespace KeryxControl.Infrastructure;
+namespace PmnMinerApp.Infrastructure;
 
 internal static class WindowsAppearance
 {

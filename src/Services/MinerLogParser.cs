@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-namespace KeryxControl.Services;
+namespace PmnMinerApp.Services;
 
 public sealed partial class MinerLogParser
 {

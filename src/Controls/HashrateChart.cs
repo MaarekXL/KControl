@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
 
-namespace KeryxControl.Controls;
+namespace PmnMinerApp.Controls;
 
 public sealed class HashrateChart : FrameworkElement
 {

@@ -5,9 +5,9 @@ using System.Net.Http;
 using System.Net.Sockets;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using KeryxControl.Models;
+using PmnMinerApp.Models;
 
-namespace KeryxControl.Services;
+namespace PmnMinerApp.Services;
 
 public sealed record IpfsPreparationResult(
     bool GatewayChanged,
@@ -30,7 +30,7 @@ public sealed class IpfsPreflightService
             // Recent miners may download Kubo themselves. Probe the existing
             // repository (or Kubo's default API port) before deciding that the
             // daemon belongs to this launch; an already-running user daemon
-            // must never be stopped by Keryx Control.
+            // must never be stopped by PMN Miner App.
             var existingApiPort = 5001;
             if (File.Exists(paths.ConfigPath))
             {

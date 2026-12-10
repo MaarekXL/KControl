@@ -7,13 +7,13 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Threading;
-using KeryxControl.Infrastructure;
-using KeryxControl.Models;
-using KeryxControl.Services;
+using PmnMinerApp.Infrastructure;
+using PmnMinerApp.Models;
+using PmnMinerApp.Services;
 
-namespace KeryxControl.ViewModels;
+namespace PmnMinerApp.ViewModels;
 
-public sealed class MainViewModel : ObservableObject, IAsyncDisposable
+public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 {
     private readonly NvidiaService _nvidia = new();
     private readonly MinerService _miner = new();
@@ -505,10 +505,12 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
             _activeMinerConfig = requestedConfig;
             _activeMinerBackend = requestedBackend;
             _minerStartedAtUtc = DateTime.UtcNow;
-            await _miner.StartAsync(requestedConfig, requestedBackend, Wallet.Trim(), connection, launch,
+            var sessionAddress = Wallet.Trim();
+            await _miner.StartAsync(requestedConfig, requestedBackend, sessionAddress, connection, launch,
                 IsSuprnovaMiner ? SuprnovaMinerPath : null,
                 IsSuprnovaMiner ? SuprnovaWorker.Trim() : null,
                 _lifetime.Token);
+            StartRewardSession(connection, sessionAddress);
             SetStatus("StatusMiningStarting");
             AddApplicationLog(T(IsSuprnovaMiner ? "LogSuprnovaMinerStarted" : IsPoolMode ? "LogPoolMinerStarted" : "LogMinerStarted"));
         }
@@ -571,6 +573,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
             SetStatus("StatusStopping");
             _minerStopRequested = true;
             await _miner.StopAsync(_activeMinerConfig.StopTimeoutSeconds, _lifetime.Token);
+            FinishRewardSession();
             await ShutdownManagedKuboAsync();
             await RestoreAllPowerLimitsAsync(true);
             ResetMiningHealth();
@@ -720,6 +723,8 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
 
     private void ApplyMonitoring(IReadOnlyDictionary<int, GpuMetrics>? metrics, MinerApiStats? api, bool? nodeReachable)
     {
+        ObserveRewardStats(api);
+        QueueRewardRefresh();
         if (nodeReachable is bool reachable)
         {
             var reachabilityChanged = _nodeReachable != reachable;
@@ -932,6 +937,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         var poolStatsChanged = false;
         if (isMiner)
         {
+            ObserveEscrowClaim(line);
             var previous = _fallbackStats;
             _fallbackStats = _logParser.Parse(line, _fallbackStats, IsPoolMode);
             poolStatsChanged = previous.Accepted != _fallbackStats.Accepted || previous.Rejected != _fallbackStats.Rejected;
@@ -1133,7 +1139,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         var dictionaries = Application.Current.Resources.MergedDictionaries;
         var current = dictionaries.FirstOrDefault(x => x.Source?.OriginalString.Contains("Strings.", StringComparison.OrdinalIgnoreCase) == true);
         if (current is not null) dictionaries.Remove(current);
-        dictionaries.Add(new ResourceDictionary { Source = new Uri($"/KeryxControl;component/Resources/Strings.{normalized}.xaml", UriKind.Relative) });
+        dictionaries.Add(new ResourceDictionary { Source = new Uri($"/PmnMinerApp;component/Resources/Strings.{normalized}.xaml", UriKind.Relative) });
         foreach (var tier in TierOptions) tier.SetLanguage(normalized);
         foreach (var mode in MiningModeOptions) mode.SetLanguage(normalized);
         foreach (var miner in MinerOptions) miner.SetLanguage(normalized);
@@ -1142,6 +1148,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         // The monitoring loop will rebuild this localized status on its next tick.
         if (!string.IsNullOrWhiteSpace(ServiceStatusText)) ServiceStatusText = "";
         if (string.IsNullOrWhiteSpace(EscrowStatus)) EscrowStatus = T("EscrowWaiting");
+        NotifyRewards();
     }
 
     private void RefreshNodeSyncText()
@@ -1189,6 +1196,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
 
     private async Task OnMinerExitedAsync(int code)
     {
+        FinishRewardSession();
         ResetMiningHealth();
         Hashrate = "0.00 MH/s";
         Uptime = "—";
@@ -1307,7 +1315,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         try { await RestoreAllPowerLimitsAsync(false); } catch { }
         try { await _node.StopAsync(CancellationToken.None); } catch { }
         try { await SaveSettingsAsync(); } catch { }
-        await _miner.DisposeAsync(); await _node.DisposeAsync(); _statsApi.Dispose(); _lifetime.Dispose();
+        await _miner.DisposeAsync(); await _node.DisposeAsync(); _statsApi.Dispose(); _rewardService.Dispose(); _lifetime.Dispose();
     }
 
     public async ValueTask DisposeAsync() => await ShutdownAsync();

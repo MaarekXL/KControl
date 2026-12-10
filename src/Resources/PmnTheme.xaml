@@ -27,7 +27,6 @@
     <Geometry x:Key="ChipIcon">M4,4 H14 V14 H4 Z M7,7 H11 V11 H7 Z M1,6 H4 M1,12 H4 M14,6 H17 M14,12 H17 M6,1 V4 M12,1 V4 M6,14 V17 M12,14 V17</Geometry>
     <Geometry x:Key="ControlIcon">M2,5 H16 M2,13 H16 M5,2 V8 M12,10 V16</Geometry>
     <Geometry x:Key="TerminalIcon">M2,3 H16 V15 H2 Z M5,6 L8,9 5,12 M10,12 H13</Geometry>
-    <Geometry x:Key="KeryxMark">M8,7 H12 V17 L22,7 H28 L17,18 28,29 H22 L12,19 V29 H8 Z</Geometry>
 
     <Style TargetType="TextBlock">
         <Setter Property="Foreground" Value="{StaticResource Ink}"/>

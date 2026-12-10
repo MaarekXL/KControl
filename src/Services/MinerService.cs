@@ -2,9 +2,9 @@ using System.Diagnostics;
 using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
-using KeryxControl.Models;
+using PmnMinerApp.Models;
 
-namespace KeryxControl.Services;
+namespace PmnMinerApp.Services;
 
 public sealed class MinerService : IAsyncDisposable
 {

@@ -5,10 +5,13 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
-    <AssemblyName>KeryxControl.SmokeTests</AssemblyName>
+    <AssemblyName>PmnMinerApp.SmokeTests</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Program.cs" />
+    <Compile Include="RewardsTests.cs" />
+    <Compile Include="..\Models\SessionRewards.cs" Link="Source\SessionRewards.cs" />
+    <Compile Include="..\Services\RewardService.cs" Link="Source\RewardService.cs" />
     <Compile Include="..\Models\AppConfig.cs" Link="Source\AppConfig.cs" />
     <Compile Include="..\Models\TrayModels.cs" Link="Source\TrayModels.cs" />
     <Compile Include="..\Services\GracefulProcessStopper.cs" Link="Source\GracefulProcessStopper.cs" />

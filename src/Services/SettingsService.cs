@@ -1,23 +1,26 @@
 using System.IO;
 using System.Text.Json;
-using KeryxControl.Models;
+using PmnMinerApp.Models;
 
-namespace KeryxControl.Services;
+namespace PmnMinerApp.Services;
 
 public sealed class SettingsService
 {
     private readonly JsonSerializerOptions _json = new() { PropertyNameCaseInsensitive = true, WriteIndented = true };
-    private static string Folder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "KeryxControl");
+    private static string Folder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PmnMinerApp");
     private static string PathName => Path.Combine(Folder, "settings.json");
+    private static string LegacyPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "KeryxControl", "settings.json");
     public string? LastLoadWarning { get; private set; }
 
     public async Task<UserSettings> LoadAsync(CancellationToken ct = default)
     {
         LastLoadWarning = null;
+        var settingsPath = File.Exists(PathName) ? PathName : LegacyPath;
         try
         {
-            if (!File.Exists(PathName)) return new();
-            await using var stream = File.OpenRead(PathName);
+            if (!File.Exists(settingsPath)) return new();
+            await using var stream = File.OpenRead(settingsPath);
             return await JsonSerializer.DeserializeAsync<UserSettings>(stream, _json, ct) ?? new();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
@@ -26,7 +29,8 @@ public sealed class SettingsService
             try
             {
                 var backup = Path.Combine(Folder, $"settings.invalid-{DateTime.Now:yyyyMMdd-HHmmss}.json");
-                if (File.Exists(PathName)) File.Copy(PathName, backup, false);
+                Directory.CreateDirectory(Folder);
+                if (File.Exists(settingsPath)) File.Copy(settingsPath, backup, false);
             }
             catch { }
             return new();

@@ -1,4 +1,4 @@
-<Window x:Class="KeryxControl.EscrowWindow"
+<Window x:Class="PmnMinerApp.EscrowWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="{DynamicResource AuthorizationWindowTitle}" Width="680" Height="462" MinWidth="530" MinHeight="410"

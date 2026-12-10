@@ -46,7 +46,7 @@
  <sys:String x:Key="CopyKey" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">COPIER LA CLÉ</sys:String>
  <sys:String x:Key="PasteCertificate" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">COLLER LE CERTIFICAT</sys:String>
  <sys:String x:Key="SaveCertificate" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">ENREGISTRER ESCROW.CERT</sys:String>
- <sys:String x:Key="EscrowHelp" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Copiez la clé publique dans « Authorise a miner » du wallet, puis collez ici la ligne --escrow-cert renvoyée. Keryx Control extrait automatiquement les 128 caractères. La clé privée escrow.key n’est jamais lue.</sys:String>
+ <sys:String x:Key="EscrowHelp" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Copiez la clé publique dans « Authorise a miner » du wallet, puis collez ici la ligne --escrow-cert renvoyée. PMN Miner App extrait automatiquement les 128 caractères. La clé privée escrow.key n’est jamais lue.</sys:String>
  <sys:String x:Key="EscrowWaiting" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Démarrez une fois le mineur pour détecter sa clé publique.</sys:String>
  <sys:String x:Key="EscrowKeyDetected" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Clé publique détectée dans le journal.</sys:String>
  <sys:String x:Key="EscrowInvalid" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Certificat invalide : 128 caractères hexadécimaux sont requis.</sys:String>
@@ -100,8 +100,8 @@
  <sys:String x:Key="LogInvalidWallet" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Adresse invalide : utilisez l’adresse complète commençant par keryx:.</sys:String>
  <sys:String x:Key="LogInvalidSuprnovaWorker" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Nom de worker invalide : 1 à 32 caractères, lettres, chiffres, tiret ou underscore.</sys:String>
  <sys:String x:Key="LogNodeSyncRequired" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Le nœud doit terminer sa synchronisation avant le minage.</sys:String>
- <sys:String x:Key="LogNodeLoopbackOnly" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Par sécurité, un nœud géré par Keryx Control doit écouter localement (127.0.0.1).</sys:String>
- <sys:String x:Key="LogNodeAlreadyRunning" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Un service écoute déjà sur ce port. Keryx Control ne démarrera pas un second nœud.</sys:String>
+ <sys:String x:Key="LogNodeLoopbackOnly" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Par sécurité, un nœud géré par PMN Miner App doit écouter localement (127.0.0.1).</sys:String>
+ <sys:String x:Key="LogNodeAlreadyRunning" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Un service écoute déjà sur ce port. PMN Miner App ne démarrera pas un second nœud.</sys:String>
  <sys:String x:Key="LogMinerStarted" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Mineur démarré.</sys:String>
  <sys:String x:Key="LogPoolMinerStarted" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Mineur démarré en mode pool Stratum v3.</sys:String>
  <sys:String x:Key="LogSuprnovaMinerStarted" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Mineur officiel Suprnova démarré. Le premier chargement des modèles peut rester à 0 H/s pendant plusieurs minutes.</sys:String>
@@ -124,7 +124,7 @@
  <sys:String x:Key="LogTemperatureWarning" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Surveillance : température GPU élevée ({0:0} °C). Aucun arrêt automatique.</sys:String>
  <sys:String x:Key="LogHashrateRecovered" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Surveillance : le hashrate est revenu à une valeur normale.</sys:String>
  <sys:String x:Key="LogTemperatureRecovered" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Surveillance : la température GPU est revenue sous 80 °C.</sys:String>
- <sys:String x:Key="ExitTitle" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Quitter Keryx Control</sys:String>
+ <sys:String x:Key="ExitTitle" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Quitter PMN Miner App</sys:String>
  <sys:String x:Key="ExitConfirmation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Le mineur ou le nœud est actif. Les arrêter proprement et quitter ?</sys:String>
  <sys:String x:Key="HashrateHistory" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Historique du débit</sys:String>
  <sys:String x:Key="HistoryRange" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">60 derniers relevés</sys:String>
@@ -135,4 +135,26 @@
  <sys:String x:Key="LanguageLabel" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Langue</sys:String>
  <sys:String x:Key="GpuSelection" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Sélection des GPU</sys:String>
  <sys:String x:Key="LogDetectedGpuCount" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">{0} GPU NVIDIA détecté(s).</sys:String>
+ <sys:String x:Key="RewardsTitle" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Récompenses de session</sys:String>
+ <sys:String x:Key="RewardsCredited" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Crédités</sys:String>
+ <sys:String x:Key="RewardsPaid" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Versés</sys:String>
+ <sys:String x:Key="RewardsDetails" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Détails</sys:String>
+ <sys:String x:Key="RewardsNoSession" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">En attente du mineur</sys:String>
+ <sys:String x:Key="RewardsSoloScope" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Solo · adresse de paiement</sys:String>
+ <sys:String x:Key="RewardsPoolScope" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Suprnova · portefeuille</sys:String>
+ <sys:String x:Key="RewardsUnsupported" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Récompenses indisponibles pour ce pool</sys:String>
+ <sys:String x:Key="RewardsReading" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Lecture…</sys:String>
+ <sys:String x:Key="RewardsFinished" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Session terminée</sys:String>
+ <sys:String x:Key="RewardsLive" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">En direct</sys:String>
+ <sys:String x:Key="RewardsUnavailable" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Données indisponibles</sys:String>
+ <sys:String x:Key="RewardsSoloStats" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Blocs acceptés {0}  ·  Escrow en attente {1}  ·  Réclamé {2}</sys:String>
+ <sys:String x:Key="RewardBlock" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Récompense de bloc</sys:String>
+ <sys:String x:Key="RewardEscrow" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Versement d’escrow</sys:String>
+ <sys:String x:Key="RewardPoolPending" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Crédit de round en attente</sys:String>
+ <sys:String x:Key="RewardPoolCredit" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Crédit de round confirmé</sys:String>
+ <sys:String x:Key="RewardPoolPayment" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Versement Suprnova</sys:String>
+ <sys:String x:Key="RewardSeeTransaction" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Transaction</sys:String>
+ <sys:String x:Key="RewardsTime" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Heure</sys:String>
+ <sys:String x:Key="RewardsType" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Événement</sys:String>
+ <sys:String x:Key="RewardsAmount" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Montant</sys:String>
 </ResourceDictionary>

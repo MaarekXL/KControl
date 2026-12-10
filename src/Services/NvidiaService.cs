@@ -1,8 +1,8 @@
 using System.Diagnostics;
 using System.Globalization;
-using KeryxControl.Models;
+using PmnMinerApp.Models;
 
-namespace KeryxControl.Services;
+namespace PmnMinerApp.Services;
 
 public sealed class NvidiaService
 {

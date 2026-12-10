@@ -1,7 +1,7 @@
-using KeryxControl.Infrastructure;
-using KeryxControl.Models;
+using PmnMinerApp.Infrastructure;
+using PmnMinerApp.Models;
 
-namespace KeryxControl.ViewModels;
+namespace PmnMinerApp.ViewModels;
 
 public sealed class MiningModeOptionViewModel(string id, string nameFr, string nameEn, string language) : ObservableObject
 {

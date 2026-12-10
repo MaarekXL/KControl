@@ -10,14 +10,16 @@
     <PlatformTarget>x64</PlatformTarget>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <TargetPlatformMoniker>Windows,Version=7.0</TargetPlatformMoniker>
-    <ApplicationIcon>Resources\KeryxControl.ico</ApplicationIcon>
-    <AssemblyName>KeryxControl</AssemblyName>
-    <RootNamespace>KeryxControl</RootNamespace>
-    <Version>0.9.0</Version>
-    <InformationalVersion>0.9.0-pmn</InformationalVersion>
+    <ApplicationIcon>Resources\PmnMinerApp.ico</ApplicationIcon>
+    <AssemblyName>PmnMinerApp</AssemblyName>
+    <Product>PMN Miner App</Product>
+    <Description>Parmeton Network mining console with Keryx support.</Description>
+    <RootNamespace>PmnMinerApp</RootNamespace>
+    <Version>0.9.1</Version>
+    <InformationalVersion>0.9.1</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
-    <AssemblyVersion>0.9.0.0</AssemblyVersion>
-    <FileVersion>0.9.0.0</FileVersion>
+    <AssemblyVersion>0.9.1.0</AssemblyVersion>
+    <FileVersion>0.9.1.0</FileVersion>
   </PropertyGroup>
   <ItemGroup>
     <Using Remove="System.Drawing" />
@@ -25,6 +27,8 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Remove="Tests\**\*.cs" />
+    <Resource Include="Resources\PmnMark.png" />
+    <Resource Include="Resources\PmnMinerApp.ico" />
     <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\README.md" Link="README.md" CopyToPublishDirectory="PreserveNewest" />
     <None Update="miner\.gitkeep"><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></None>

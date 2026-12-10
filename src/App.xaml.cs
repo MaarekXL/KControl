@@ -2,11 +2,11 @@ using System.IO;
 using System.Threading;
 using System.Windows;
 using System.Windows.Threading;
-namespace KeryxControl;
+namespace PmnMinerApp;
 public partial class App : System.Windows.Application
 {
-    private const string InstanceMutexName = @"Local\KeryxControl.Manager.Instance";
-    private const string ActivationEventName = @"Local\KeryxControl.Manager.Activate";
+    private const string InstanceMutexName = @"Local\PmnMinerApp.Manager.Instance";
+    private const string ActivationEventName = @"Local\PmnMinerApp.Manager.Activate";
     private Mutex? _instanceMutex;
     private EventWaitHandle? _activationEvent;
     private CancellationTokenSource? _activationCancellation;
@@ -72,7 +72,7 @@ public partial class App : System.Windows.Application
 
     private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
-        var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "KeryxControl");
+        var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PmnMinerApp");
         var path = Path.Combine(folder, "crash.log");
         try
         {
@@ -83,8 +83,8 @@ public partial class App : System.Windows.Application
         try
         {
             MessageBox.Show(
-                $"Keryx Control a rencontré une erreur et doit se fermer. / Keryx Control encountered an error and must close.{Environment.NewLine}{Environment.NewLine}{e.Exception.Message}{Environment.NewLine}{Environment.NewLine}Crash log: {path}",
-                "Keryx Control", MessageBoxButton.OK, MessageBoxImage.Error);
+                $"PMN Miner App a rencontré une erreur et doit se fermer. / PMN Miner App encountered an error and must close.{Environment.NewLine}{Environment.NewLine}{e.Exception.Message}{Environment.NewLine}{Environment.NewLine}Crash log: {path}",
+                "PMN Miner App", MessageBoxButton.OK, MessageBoxImage.Error);
         }
         catch { }
         e.Handled = true;

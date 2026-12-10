@@ -1,4 +1,4 @@
-namespace KeryxControl.Models;
+namespace PmnMinerApp.Models;
 
 public sealed class AppConfig
 {

@@ -1,6 +1,6 @@
 using System.Windows;
-using KeryxControl.Infrastructure;
-namespace KeryxControl;
+using PmnMinerApp.Infrastructure;
+namespace PmnMinerApp;
 public partial class EscrowWindow : Window
 {
     public EscrowWindow()

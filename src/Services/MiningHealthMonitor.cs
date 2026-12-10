@@ -1,6 +1,6 @@
-using KeryxControl.Models;
+using PmnMinerApp.Models;
 
-namespace KeryxControl.Services;
+namespace PmnMinerApp.Services;
 
 public sealed class MiningHealthMonitor
 {
@@ -72,7 +72,7 @@ public sealed class MiningHealthMonitor
 
 public static class TrayTextFormatter
 {
-    public const string ProductName = "Keryx Control Manager";
+    public const string ProductName = "PMN Miner App";
 
     public static string Format(int selectedGpuCount, string? hashrate, string? temperature)
     {

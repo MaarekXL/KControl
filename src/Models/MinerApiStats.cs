@@ -1,9 +1,11 @@
 using System.Text.Json.Serialization;
 
-namespace KeryxControl.Models;
+namespace PmnMinerApp.Models;
 
 public sealed class MinerApiStats
 {
+    [JsonPropertyName("started_epoch_s")] public long? StartedEpochSeconds { get; set; }
+    [JsonPropertyName("mining_address")] public string? MiningAddress { get; set; }
     [JsonPropertyName("uptime_s")] public long UptimeSeconds { get; set; }
     [JsonPropertyName("synced")] public bool Synced { get; set; }
     [JsonPropertyName("opoi_challenge_active")] public bool OpoiChallengeActive { get; set; }
@@ -12,9 +14,9 @@ public sealed class MinerApiStats
     [JsonPropertyName("accepted_blocks")] public long AcceptedBlocks { get; set; }
     [JsonPropertyName("rejected_blocks")] public long RejectedBlocks { get; set; }
     [JsonPropertyName("claimed_outputs")] public long ClaimedOutputs { get; set; }
-    [JsonPropertyName("claimed_sompi")] public long ClaimedSompi { get; set; }
+    [JsonPropertyName("claimed_sompi")] public long? ClaimedSompi { get; set; }
     [JsonPropertyName("escrow_pending_outputs")] public long EscrowPendingOutputs { get; set; }
-    [JsonPropertyName("escrow_pending_sompi")] public long EscrowPendingSompi { get; set; }
+    [JsonPropertyName("escrow_pending_sompi")] public long? EscrowPendingSompi { get; set; }
     [JsonPropertyName("shares")] public MinerApiShares? Shares { get; set; }
     [JsonPropertyName("inference_paused_all")] public bool InferencePausedAll { get; set; }
     [JsonPropertyName("devices")] public List<MinerApiDevice> Devices { get; set; } = [];

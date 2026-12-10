@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace KeryxControl.Services;
+namespace PmnMinerApp.Services;
 
 internal readonly record struct NodeSyncSnapshot(bool Known, bool Synchronized, int? Percent, int StabilitySecondsRemaining, bool Changed);
 

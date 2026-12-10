@@ -1,3 +1,3 @@
 using System.Runtime.CompilerServices;
 
-[assembly: InternalsVisibleTo("KeryxControl.SmokeTests")]
+[assembly: InternalsVisibleTo("PmnMinerApp.SmokeTests")]

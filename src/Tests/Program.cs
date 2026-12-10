@@ -1,6 +1,6 @@
 using System.Text.Json;
-using KeryxControl.Models;
-using KeryxControl.Services;
+using PmnMinerApp.Models;
+using PmnMinerApp.Services;
 
 var failures = new List<string>();
 
@@ -98,7 +98,7 @@ Check(previousSettings?.Language == "en" && previousSettings.Gpus["GPU-1"].TierI
     "existing settings load with removed fields and preserve GPU tier IDs");
 
 var tooltip = TrayTextFormatter.Format(4, "5,82 MH/s", "61 °C");
-Check(tooltip == "Keryx Control Manager\n4 GPU • 5,82 MH/s • 61 °C", "tray tooltip content");
+Check(tooltip == "PMN Miner App\n4 GPU • 5,82 MH/s • 61 °C", "tray tooltip content");
 Check(tooltip.Length <= 63, "tray tooltip Windows length limit");
 
 var health = new MiningHealthMonitor();
@@ -137,9 +137,11 @@ health.Evaluate(start, true, true, 0, 70, true);
 Check(health.Evaluate(start.AddMinutes(5), true, true, 0, 70, true).NewAlerts.Count == 0,
     "OPoI inference must not trigger a zero hashrate warning");
 
+await RewardsTests.RunAsync(Check);
+
 if (failures.Count == 0)
 {
-    Console.WriteLine("All Keryx Control smoke tests passed.");
+    Console.WriteLine("All PMN Miner App smoke tests passed.");
     return 0;
 }
 
