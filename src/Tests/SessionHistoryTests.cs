@@ -5,6 +5,16 @@ internal static class SessionHistoryTests
 {
     internal static async Task RunAsync(Action<bool, string> check)
     {
+        check(SessionHistoryStore.TryParseRate(" 0,2001 ", out var commaRate) && commaRate == 0.2001m
+            && SessionHistoryStore.TryParseRate("0.2001", out var pointRate) && pointRate == commaRate,
+            "both decimal separators preserve the electricity rate");
+        check(SessionHistoryStore.TryParseRate(" ", out var blankRate) && blankRate is null
+            && SessionHistoryStore.TryParseRate("0", out var zeroRate) && zeroRate == 0
+            && !SessionHistoryStore.TryParseRate("1,000.20", out _)
+            && !SessionHistoryStore.TryParseRate("-0,2001", out _)
+            && !SessionHistoryStore.TryParseRate("1000,01", out _),
+            "blank and zero rates are valid, while ambiguous or out-of-range input is rejected");
+
         var start = DateTimeOffset.Parse("2026-09-02T08:00:00Z");
         SessionGpu[] gpus = [new(0, "GPU 0", 3, 1), new(3, "GPU 3")];
         var measurements = new SessionMeasurement(gpus);
@@ -36,7 +46,7 @@ internal static class SessionHistoryTests
         try
         {
             var store = new SessionHistoryStore(directory);
-            await Task.WhenAll(store.SaveAsync(active), store.SaveAsync(closed), store.SaveRateAsync(0.32m));
+            await Task.WhenAll(store.SaveAsync(active), store.SaveAsync(closed), store.SaveRateAsync(commaRate));
             var warnings = new List<string>();
             var loaded = await store.LoadAsync(warnings.Add);
             var recovered = loaded.Single(session => session.Id == active.Id);
@@ -45,7 +55,8 @@ internal static class SessionHistoryTests
             check(recovered.Interrupted && recovered.Ended == active.Updated, "an abandoned session ends at its last saved checkpoint");
             check(completed.Gpus[0].Accepted == 3 && completed.Gpus[1].Accepted is null && completed.Payouts.Single().At == paidAt,
                 "known and missing per-GPU counters and the actual payout timestamp survive reload");
-            check(await store.LoadRateAsync() == 0.32m && completed.Rate == 0.25m, "changing the default rate preserves past costs");
+            check(await store.LoadRateAsync() == 0.2001m && completed.Rate == 0.25m,
+                "the default rate reloads with four decimals and preserves past costs");
             var csv = Path.Combine(directory, "export.csv");
             await SessionHistoryStore.ExportCsvAsync(csv, [completed, recovered with { Payouts = [payout] }]);
             var lines = await File.ReadAllLinesAsync(csv);

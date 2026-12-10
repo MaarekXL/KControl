@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -99,19 +98,11 @@ public partial class HistoryWindow : Window
 
     private async void SaveRate_Click(object sender, RoutedEventArgs e)
     {
-        var text = Rate.Text.Trim();
-        decimal? rate = null;
-        if (text.Length != 0)
+        if (!SessionHistoryStore.TryParseRate(Rate.Text, out var rate))
         {
-            const NumberStyles style = NumberStyles.AllowDecimalPoint;
-            if (!(decimal.TryParse(text, style, _model.RewardsCulture, out var value)
-                || decimal.TryParse(text, style, CultureInfo.InvariantCulture, out value)) || !SessionHistoryStore.ValidRate(value))
-            {
-                Feedback.Text = T("HistoryInvalidRate");
-                Rate.Focus();
-                return;
-            }
-            rate = value;
+            Feedback.Text = T("HistoryInvalidRate");
+            Rate.Focus();
+            return;
         }
 
         SaveRate.IsEnabled = false;

@@ -42,7 +42,19 @@ internal sealed class SessionHistoryStore(string directory)
         return ValidRate(rate) ? rate : null;
     }
 
-    internal static bool ValidRate(decimal? rate) => rate is null or (>= 0 and <= 1000);
+    internal static bool TryParseRate(string text, out decimal? rate)
+    {
+        rate = null;
+        var normalized = text.Trim().Replace(',', '.');
+        if (normalized.Length == 0) return true;
+        if (!decimal.TryParse(normalized, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var value)
+            || !ValidRate(value)) return false;
+
+        rate = value;
+        return true;
+    }
+
+    private static bool ValidRate(decimal? rate) => rate is null or (>= 0 and <= 1000);
 
     internal Task SaveRateAsync(decimal? rate) => WriteAsync(RatePath, rate);
 

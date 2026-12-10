@@ -167,7 +167,7 @@
  <sys:String x:Key="HistoryCost" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Estimated cost</sys:String>
  <sys:String x:Key="HistoryRate" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Electricity (€/kWh)</sys:String>
  <sys:String x:Key="HistoryApplyRate" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Save rate</sys:String>
- <sys:String x:Key="HistoryInvalidRate" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Enter a rate from 0 to 1,000 or leave the field blank.</sys:String>
+ <sys:String x:Key="HistoryInvalidRate" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Enter a rate between 0 and 1,000 €/kWh (e.g. 0.2001) or leave the field blank.</sys:String>
  <sys:String x:Key="HistoryRateSaved" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Rate saved for active and future sessions.</sys:String>
  <sys:String x:Key="HistoryRateCleared" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Rate removed from active and future sessions.</sys:String>
  <sys:String x:Key="HistoryExported" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">CSV saved.</sys:String>
