@@ -385,9 +385,21 @@
                     </Border>
                     <ListBox x:Name="LogList" Grid.Row="1" ItemsSource="{Binding Logs}" Background="{StaticResource Input}" BorderThickness="0"
                              Padding="13,5" Margin="3,0,3,3" SelectionMode="Extended"
-                             PreviewMouseWheel="LogList_PreviewMouseWheel" ScrollViewer.ScrollChanged="LogList_ScrollChanged"
-                             ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto"
+                             PreviewMouseWheel="LogList_PreviewMouseWheel"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto"
+                             ScrollViewer.CanContentScroll="True" VirtualizingPanel.ScrollUnit="Pixel"
                              VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
+                        <ListBox.Template>
+                            <ControlTemplate TargetType="ListBox">
+                                <ScrollViewer x:Name="LogScroll" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"
+                                              CanContentScroll="{TemplateBinding ScrollViewer.CanContentScroll}" Focusable="False"
+                                              HorizontalScrollBarVisibility="{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}"
+                                              VerticalScrollBarVisibility="{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}"
+                                              ScrollChanged="LogList_ScrollChanged" ScrollBar.Scroll="LogList_ScrollBarScroll">
+                                    <ItemsPresenter/>
+                                </ScrollViewer>
+                            </ControlTemplate>
+                        </ListBox.Template>
                         <ListBox.ItemContainerStyle>
                             <Style TargetType="ListBoxItem">
                                 <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -406,7 +418,7 @@
         <Border Grid.Row="2" Background="#0A1126" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0">
             <DockPanel Margin="24,0" LastChildFill="False">
                 <TextBlock DockPanel.Dock="Left" Text="{DynamicResource CommunityFrontend}" Style="{StaticResource Caption}" VerticalAlignment="Center"/>
-                <TextBlock DockPanel.Dock="Right" Text="v0.9.2  ·  Keryx H18" Style="{StaticResource Caption}" FontFamily="{StaticResource BodyFont}" VerticalAlignment="Center"/>
+                <TextBlock DockPanel.Dock="Right" Text="v0.9.3  ·  Keryx H18" Style="{StaticResource Caption}" FontFamily="{StaticResource BodyFont}" VerticalAlignment="Center"/>
             </DockPanel>
         </Border>
     </Grid>

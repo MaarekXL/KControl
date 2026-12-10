@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Threading;
 using PmnMinerApp.Infrastructure;
@@ -113,14 +114,17 @@ public partial class MainWindow : Window
         if (e.Delta > 0 && !_vm.IsLogPaused) _vm.PauseLog();
     }
 
-    private void Logs_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    private void Logs_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) => FollowLog();
+
+    private void FollowLog()
     {
         if (_vm.IsLogPaused || _vm.Logs.Count == 0 || _logScrollPending) return;
         _logScrollPending = true;
         Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
         {
             _logScrollPending = false;
-            if (!_vm.IsLogPaused && _vm.Logs.Count > 0) LogList.ScrollIntoView(_vm.Logs[^1]);
+            if (!_vm.IsLogPaused && LogList.Template.FindName("LogScroll", LogList) is ScrollViewer scroll)
+                scroll.ScrollToEnd();
         });
     }
 
@@ -188,14 +192,28 @@ public partial class MainWindow : Window
 
     private void LogList_ScrollChanged(object sender, ScrollChangedEventArgs e)
     {
-        if (_vm.IsLogPaused || e.ExtentHeightChange != 0 || e.ViewportHeightChange != 0) return;
-        if (e.VerticalOffset < e.ExtentHeight - e.ViewportHeight - 1) _vm.PauseLog();
+        if (!ReferenceEquals(sender, e.OriginalSource) || _vm.IsLogPaused) return;
+
+        if (e.ExtentHeightChange != 0 || e.ViewportHeightChange != 0)
+        {
+            if (e.VerticalOffset < e.ExtentHeight - e.ViewportHeight - 1) FollowLog();
+            return;
+        }
+
+        if (e.VerticalChange < 0 && e.VerticalOffset < e.ExtentHeight - e.ViewportHeight - 1)
+            _vm.PauseLog();
+    }
+
+    private void LogList_ScrollBarScroll(object sender, ScrollEventArgs e)
+    {
+        if (e.OriginalSource is ScrollBar { Orientation: Orientation.Vertical } bar && e.NewValue < bar.Maximum - 1)
+            _vm.PauseLog();
     }
 
     private void ResumeLog_Click(object sender, RoutedEventArgs e)
     {
         _vm.ResumeLog();
-        if (_vm.Logs.Count > 0) LogList.ScrollIntoView(_vm.Logs[^1]);
+        FollowLog();
     }
 
     private void CopyLog_Click(object sender, RoutedEventArgs e)

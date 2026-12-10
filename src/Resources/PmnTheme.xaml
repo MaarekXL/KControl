@@ -206,6 +206,9 @@
         <Setter Property="MinHeight" Value="0"/>
         <Setter Property="Margin" Value="0,1"/>
         <Setter Property="IsReadOnly" Value="True"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+        <Setter Property="HorizontalScrollBarVisibility" Value="Disabled"/>
+        <Setter Property="VerticalScrollBarVisibility" Value="Disabled"/>
         <Setter Property="FontFamily" Value="{StaticResource BodyFont}"/>
         <Setter Property="FontSize" Value="11"/>
     </Style>
