@@ -2,6 +2,9 @@ namespace PmnMinerApp.Models;
 
 internal sealed record SessionGpu(int Index, string Name, long? Accepted = null, long? Rejected = null, double? Kwh = null);
 
+internal sealed record WalletActivity(Guid SessionId, RewardSource Source, string Address, DateTimeOffset Started,
+    string[] EscrowClaims, RewardEntry[] Payouts);
+
 internal sealed record MiningSession(Guid Id, RewardSource Source, string Address, DateTimeOffset Started,
     DateTimeOffset Updated, DateTimeOffset? Ended, bool Interrupted, double? AverageHashrateMh, decimal? Rate,
     decimal? Credited, decimal? Paid, SessionGpu[] Gpus, string[] EscrowClaims, RewardEntry[] Payouts)
@@ -9,6 +12,7 @@ internal sealed record MiningSession(Guid Id, RewardSource Source, string Addres
     internal double? Kwh => Gpus.Any(gpu => gpu.Kwh.HasValue) ? Gpus.Sum(gpu => gpu.Kwh) : null;
     internal decimal? Cost => Kwh is double kwh ? (decimal)kwh * Rate : null;
     internal TimeSpan Duration => (Ended ?? Updated) - Started;
+    internal WalletActivity WalletActivity => new(Id, Source, Address, Started, EscrowClaims, Payouts);
 
     internal MiningSession WithRewards(RewardSnapshot snapshot) => this with
     {

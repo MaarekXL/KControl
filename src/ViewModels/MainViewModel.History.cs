@@ -9,12 +9,15 @@ public sealed partial class MainViewModel
     private readonly SessionHistoryStore _historyStore = new(Path.Combine(SettingsService.Folder, "sessions"));
     private readonly Dictionary<Guid, MiningSession> _history = [];
     private readonly HashSet<Guid> _unsavedHistory = [];
+    private readonly List<WalletActivity> _deletedWalletActivity = [];
+    private Guid? _deletingSessionId;
     private Task _historyWrite = Task.CompletedTask;
     private SessionMeasurement? _sessionMeasurement;
     private DateTimeOffset _nextHistorySave;
 
     internal event Action? HistoryChanged;
     internal MiningSession[] History => _history.Values.OrderByDescending(session => session.Started).ToArray();
+    internal bool CanExportHistory => _history.Count > 0 || _deletedWalletActivity.Any(activity => activity.Payouts.Length > 0);
     internal decimal? ElectricityRate { get; private set; }
 
     public string SessionEnergyText
@@ -36,6 +39,7 @@ public sealed partial class MainViewModel
         try
         {
             foreach (var session in await _historyStore.LoadAsync(HistoryWarning)) _history[session.Id] = session;
+            _deletedWalletActivity.AddRange(await _historyStore.LoadDeletedWalletActivityAsync(HistoryWarning));
             ElectricityRate = await _historyStore.LoadRateAsync();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
@@ -105,9 +109,10 @@ public sealed partial class MainViewModel
 
     internal async Task<bool> RefreshHistoryPayoutsAsync(MiningSession record)
     {
-        var walletSessions = WalletSessions(record);
-        var start = walletSessions.Min(session => session.Started);
-        var claims = walletSessions.SelectMany(session => session.EscrowClaims).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        if (!_history.ContainsKey(record.Id)) return false;
+        var walletActivity = WalletHistory(record).ToArray();
+        var start = walletActivity.Min(activity => activity.Started);
+        var claims = walletActivity.SelectMany(activity => activity.EscrowClaims).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         var payouts = await _rewardService.ReadWalletPayoutsAsync(record.Source, record.Address, start,
             DateTimeOffset.UtcNow, claims, _lifetime.Token);
         if (payouts is null || !_history.TryGetValue(record.Id, out var latest)) return false;
@@ -115,8 +120,34 @@ public sealed partial class MainViewModel
         return true;
     }
 
-    internal MiningSession[] WalletSessions(MiningSession record) => _history.Values.Where(session =>
-        session.Source == record.Source && string.Equals(session.Address, record.Address, StringComparison.OrdinalIgnoreCase)).ToArray();
+    internal IEnumerable<WalletActivity> WalletHistory(MiningSession record) =>
+        _history.Values.Select(session => session.WalletActivity).Concat(_deletedWalletActivity).Where(activity =>
+            activity.Source == record.Source && string.Equals(activity.Address, record.Address, StringComparison.OrdinalIgnoreCase));
+
+    internal Task ExportHistoryAsync(string path) => SessionHistoryStore.ExportCsvAsync(path, History, _deletedWalletActivity.ToArray());
+
+    internal async Task<bool> DeleteHistorySessionAsync(Guid id)
+    {
+        if (_deletingSessionId.HasValue || !_history.TryGetValue(id, out var session) || session.Ended is null) return false;
+
+        _deletingSessionId = id;
+        try
+        {
+            await _historyWrite;
+            var activity = _history[id].WalletActivity;
+            await _historyStore.DeleteAsync(activity, HistoryWarning);
+            _history.Remove(id);
+            _deletedWalletActivity.Add(activity);
+            Raise(nameof(SessionEnergyText));
+            HistoryChanged?.Invoke();
+            return true;
+        }
+        finally
+        {
+            _deletingSessionId = null;
+            if (_history.TryGetValue(id, out var remaining)) UpdateHistory(remaining, save: true);
+        }
+    }
 
     internal async Task SetElectricityRateAsync(decimal? rate)
     {
@@ -129,7 +160,7 @@ public sealed partial class MainViewModel
     private void UpdateHistory(MiningSession session, bool save)
     {
         _history[session.Id] = session;
-        if (save)
+        if (save && _deletingSessionId != session.Id)
         {
             _unsavedHistory.Add(session.Id);
             if (_historyWrite.IsCompleted) _historyWrite = PersistHistoryAsync();
@@ -146,7 +177,8 @@ public sealed partial class MainViewModel
             _unsavedHistory.Clear();
             foreach (var id in ids)
             {
-                try { await _historyStore.SaveAsync(_history[id]); }
+                if (_deletingSessionId == id || !_history.TryGetValue(id, out var session)) continue;
+                try { await _historyStore.SaveAsync(session); }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { HistoryWarning(ex.Message); }
             }
         }

@@ -160,7 +160,7 @@
  <sys:String x:Key="GpuCounterHint" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Accepted / rejected by GPU</sys:String>
  <sys:String x:Key="SessionHistory" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Session history</sys:String>
  <sys:String x:Key="HistoryExport" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Export CSV</sys:String>
- <sys:String x:Key="HistoryEmptySessions" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Start mining to record your first session.</sys:String>
+ <sys:String x:Key="HistoryEmptySessions" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">No mining sessions recorded.</sys:String>
  <sys:String x:Key="HistoryDuration" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Duration</sys:String>
  <sys:String x:Key="HistoryHashrate" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Average hashrate</sys:String>
  <sys:String x:Key="HistoryEnergy" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">GPU energy</sys:String>
@@ -183,4 +183,8 @@
  <sys:String x:Key="HistoryEnded" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Ended</sys:String>
  <sys:String x:Key="HistoryInterrupted" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Interrupted</sys:String>
  <sys:String x:Key="HistoryOtherPool" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Custom pool</sys:String>
+ <sys:String x:Key="HistoryDelete" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Delete session</sys:String>
+ <sys:String x:Key="HistoryDeleteConfirm" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Delete the {0} session started on {1}? Its statistics will be removed. Recorded wallet payments will remain in CSV exports.</sys:String>
+ <sys:String x:Key="HistoryDeleted" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Session deleted.</sys:String>
+ <sys:String x:Key="HistoryDeleteUnavailable" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Only ended sessions can be deleted.</sys:String>
 </ResourceDictionary>

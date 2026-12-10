@@ -8,6 +8,8 @@
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
         <DockPanel Margin="0,0,0,13">
             <Button x:Name="Export" DockPanel.Dock="Right" Content="{DynamicResource HistoryExport}" Click="Export_Click"/>
+            <Button x:Name="DeleteSession" DockPanel.Dock="Right" Content="{DynamicResource HistoryDelete}"
+                    Click="DeleteSession_Click" Style="{StaticResource Danger}" Margin="0,0,8,0" IsEnabled="False"/>
             <TextBlock Text="{DynamicResource SessionHistory}" Style="{StaticResource PanelTitle}" VerticalAlignment="Center"/>
         </DockPanel>
         <Grid Grid.Row="1">

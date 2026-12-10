@@ -13,6 +13,7 @@ public partial class HistoryWindow : Window
 {
     private readonly MainViewModel _model;
     private bool _refreshing;
+    private bool _deleting;
     private string? _refreshStatus;
     private Guid? _statusId;
 
@@ -43,7 +44,7 @@ public partial class HistoryWindow : Window
             Sessions.ItemsSource = rows;
             Sessions.SelectedItem = rows.FirstOrDefault(row => row.Id == selected) ?? rows.FirstOrDefault();
         }
-        Export.IsEnabled = rows.Length > 0;
+        Export.IsEnabled = _model.CanExportHistory;
         RefreshDetail(history.FirstOrDefault(session => session.Id == SelectedId));
     }
 
@@ -55,12 +56,13 @@ public partial class HistoryWindow : Window
 
     private void RefreshDetail(MiningSession? session)
     {
+        DeleteSession.IsEnabled = !_deleting && session?.Ended is not null;
         Empty.Visibility = session is null ? Visibility.Visible : Visibility.Collapsed;
         Detail.Visibility = session is null ? Visibility.Collapsed : Visibility.Visible;
         if (session is null) return;
 
         RefreshPayouts.IsEnabled = !_refreshing && session.Source != RewardSource.Unavailable;
-        var payouts = SessionHistoryStore.WalletPayouts(_model.WalletSessions(session));
+        var payouts = SessionHistoryStore.WalletPayouts(_model.WalletHistory(session));
         var payoutStatus = _statusId == session.Id ? _refreshStatus : null;
         Detail.DataContext = new
         {
@@ -119,6 +121,32 @@ public partial class HistoryWindow : Window
         finally { SaveRate.IsEnabled = true; }
     }
 
+    private async void DeleteSession_Click(object sender, RoutedEventArgs e)
+    {
+        if (_deleting || _model.History.FirstOrDefault(session => session.Id == SelectedId) is not { Ended: not null } selected) return;
+
+        var message = string.Format(_model.RewardsCulture, T("HistoryDeleteConfirm"), Source(selected.Source), When(selected.Started));
+        if (MessageBox.Show(this, message, T("HistoryDelete"), MessageBoxButton.YesNo, MessageBoxImage.Warning,
+                MessageBoxResult.No) != MessageBoxResult.Yes) return;
+
+        _deleting = true;
+        DeleteSession.IsEnabled = false;
+        try
+        {
+            var deleted = await _model.DeleteHistorySessionAsync(selected.Id);
+            Feedback.Text = T(deleted ? "HistoryDeleted" : "HistoryDeleteUnavailable");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Feedback.Text = ex.Message;
+        }
+        finally
+        {
+            _deleting = false;
+            RefreshView();
+        }
+    }
+
     private async void Export_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new Microsoft.Win32.SaveFileDialog
@@ -129,14 +157,14 @@ public partial class HistoryWindow : Window
         Export.IsEnabled = false;
         try
         {
-            await SessionHistoryStore.ExportCsvAsync(dialog.FileName, _model.History);
+            await _model.ExportHistoryAsync(dialog.FileName);
             Feedback.Text = T("HistoryExported");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             Feedback.Text = ex.Message;
         }
-        finally { Export.IsEnabled = true; }
+        finally { Export.IsEnabled = _model.CanExportHistory; }
     }
 
     private async void RefreshPayouts_Click(object sender, RoutedEventArgs e)

@@ -58,12 +58,30 @@ internal static class SessionHistoryTests
             check(await store.LoadRateAsync() == 0.2001m && completed.Rate == 0.25m,
                 "the default rate reloads with four decimals and preserves past costs");
             var csv = Path.Combine(directory, "export.csv");
-            await SessionHistoryStore.ExportCsvAsync(csv, [completed, recovered with { Payouts = [payout] }]);
+            await SessionHistoryStore.ExportCsvAsync(csv, [completed, recovered with { Payouts = [payout] }], []);
             var lines = await File.ReadAllLinesAsync(csv);
             check(lines.Length == 8 && lines.Count(line => line.StartsWith("\"payout\"")) == 1 && lines[^1].Contains(paidAt.ToString("O")),
                 "CSV exports each duplicate wallet payout once with its on-chain timestamp");
+            var savedPath = Path.Combine(directory, $"{completed.Id:N}.session.json");
+            var original = await File.ReadAllTextAsync(savedPath);
+            await store.DeleteAsync(completed.WalletActivity, warnings.Add);
+            await store.SaveAsync(completed);
+            check(!File.Exists(savedPath), "deleted session data is removed and a stale save cannot recreate it");
+
+            // Simulate a writer crossing the delete on another app instance.
+            await File.WriteAllTextAsync(savedPath, original);
+            var remaining = await store.LoadAsync(warnings.Add);
+            var retained = await store.LoadDeletedWalletActivityAsync(warnings.Add);
+            check(remaining.Length == 1 && remaining[0].Id == recovered.Id && retained.Single().Payouts.Single().At == paidAt,
+                "a deleted session stays hidden after reload while its wallet payment is retained");
+
+            await SessionHistoryStore.ExportCsvAsync(csv, remaining, retained);
+            lines = await File.ReadAllLinesAsync(csv);
+            check(lines.Length == 5 && lines.All(line => !line.Contains(completed.Id.ToString()))
+                && lines[^1].StartsWith("\"payout\"") && lines[^1].Contains(paidAt.ToString("O")),
+                "the CSV omits deleted session statistics and still includes recorded wallet payments");
             await File.WriteAllTextAsync(Path.Combine(directory, "damaged.session.json"), "{");
-            check((await store.LoadAsync(warnings.Add)).Length == 2 && warnings.Count == 1,
+            check((await store.LoadAsync(warnings.Add)).Length == 1 && warnings.Count == 1,
                 "one damaged history file does not prevent reading intact records");
         }
         finally { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
