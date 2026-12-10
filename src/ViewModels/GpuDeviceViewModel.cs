@@ -45,7 +45,7 @@ public sealed class GpuDeviceViewModel : ObservableObject
     private TierOptionViewModel? _selectedTier;
     private double _powerLimit;
     private string _temperature = "— °C", _memoryTemperature = "— °C", _power = "— W", _utilization = "— %", _memory = "—", _fan = "— %", _hashrate = "0.00 MH/s";
-    private long _accepted, _rejected;
+    private long? _accepted, _rejected;
 
     public GpuDeviceViewModel(GpuInfo info) { Info = info; _powerLimit = info.PowerLimitW; }
     public GpuInfo Info { get; }
@@ -65,9 +65,8 @@ public sealed class GpuDeviceViewModel : ObservableObject
     public string Memory { get => _memory; private set => Set(ref _memory, value); }
     public string Fan { get => _fan; private set => Set(ref _fan, value); }
     public string Hashrate { get => _hashrate; private set => Set(ref _hashrate, value); }
-    public long Accepted { get => _accepted; private set => Set(ref _accepted, value); }
-    public long Rejected { get => _rejected; private set => Set(ref _rejected, value); }
-    public string DetailText => $"{Hashrate}  •  {Temperature}  •  {Power}  •  {(_language == "en" ? "Fan" : "Vent.")} {Fan}  •  A/R {Accepted}/{Rejected}";
+    public string DetailText => $"{Hashrate}  •  {Temperature}  •  {Power}  •  {(_language == "en" ? "Fan" : "Vent.")} {Fan}";
+    public string CounterText => $"A/R {_accepted?.ToString() ?? "—"}/{_rejected?.ToString() ?? "—"}";
 
     public void SetLanguage(string language)
     {
@@ -86,11 +85,11 @@ public sealed class GpuDeviceViewModel : ObservableObject
         Raise(nameof(DetailText));
     }
 
-    public void ApplyMinerStats(MinerApiDevice stats)
+    public void ApplyMinerStats(MinerApiDevice stats, bool includeBlockCounters)
     {
         Hashrate = $"{stats.HashrateHs / 1_000_000d:0.00} MH/s";
-        Accepted = stats.BlocksAccepted;
-        Rejected = stats.BlocksRejected;
+        if (includeBlockCounters && (stats.BlocksAccepted.HasValue || stats.BlocksRejected.HasValue))
+            ApplyCounters(stats.BlocksAccepted, stats.BlocksRejected);
         if (stats.TemperatureC is > 0) Temperature = $"{stats.TemperatureC:0} °C";
         if (stats.MemoryTemperatureC is > 0) MemoryTemperature = $"{stats.MemoryTemperatureC:0} °C";
         if ((stats.PowerDrawW ?? stats.SuprnovaPowerDrawW) is > 0 and double power) Power = $"{power:0.0} W";
@@ -98,10 +97,21 @@ public sealed class GpuDeviceViewModel : ObservableObject
         Raise(nameof(DetailText));
     }
 
+    internal void ApplyShareCounters(long accepted, long rejected) =>
+        ApplyCounters(Math.Max(_accepted ?? 0, accepted), Math.Max(_rejected ?? 0, rejected));
+
+    private void ApplyCounters(long? accepted, long? rejected)
+    {
+        if (_accepted == accepted && _rejected == rejected) return;
+        _accepted = accepted;
+        _rejected = rejected;
+        Raise(nameof(CounterText));
+    }
+
     public void ResetMinerStats(bool resetBlocks)
     {
         Hashrate = "0.00 MH/s";
-        if (resetBlocks) { Accepted = 0; Rejected = 0; }
+        if (resetBlocks) ApplyCounters(null, null);
         Raise(nameof(DetailText));
     }
 }

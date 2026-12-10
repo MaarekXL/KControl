@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="{DynamicResource AuthorizationWindowTitle}" Width="680" Height="462" MinWidth="530" MinHeight="410"
         Background="{StaticResource Canvas}" Foreground="{StaticResource Ink}" WindowStartupLocation="CenterOwner"
-        FontFamily="Segoe UI" FontSize="13">
+        FontFamily="{StaticResource BodyFont}" FontSize="13">
     <Grid Margin="20">
         <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
         <Border Style="{StaticResource Card}" Padding="18">
@@ -14,13 +14,13 @@
                     <TextBlock Text="{DynamicResource EscrowKey}" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
                     <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                        <TextBox Text="{Binding EscrowPublicKey, Mode=OneWay}" IsReadOnly="True" FontFamily="{StaticResource MonoFont}"
+                        <TextBox Text="{Binding EscrowPublicKey, Mode=OneWay}" IsReadOnly="True" FontFamily="{StaticResource BodyFont}"
                                  AutomationProperties.Name="{DynamicResource EscrowKey}"/>
                         <Button Grid.Column="1" Content="{DynamicResource CopyKey}" Command="{Binding CopyEscrowKeyCommand}" Margin="8,0,0,0"/>
                     </Grid>
                     <TextBlock Text="{DynamicResource EscrowCertificate}" Style="{StaticResource Caption}" Margin="0,14,0,4"/>
                     <TextBox Text="{Binding EscrowCertificate, UpdateSourceTrigger=PropertyChanged}" Height="70" TextWrapping="Wrap" AcceptsReturn="True"
-                             FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="{DynamicResource EscrowCertificate}"/>
+                             FontFamily="{StaticResource BodyFont}" AutomationProperties.Name="{DynamicResource EscrowCertificate}"/>
                     <StackPanel Orientation="Horizontal" Margin="0,9,0,0">
                         <Button Content="{DynamicResource PasteCertificate}" Command="{Binding PasteEscrowCertCommand}" Margin="0,0,8,0"/>
                         <Button Content="{DynamicResource SaveCertificate}" Command="{Binding SaveEscrowCertCommand}" Style="{StaticResource Primary}" MinHeight="31"/>

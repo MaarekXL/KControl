@@ -15,11 +15,11 @@
     <Product>PMN Miner App</Product>
     <Description>Parmeton Network mining console with Keryx support.</Description>
     <RootNamespace>PmnMinerApp</RootNamespace>
-    <Version>0.9.1</Version>
-    <InformationalVersion>0.9.1</InformationalVersion>
+    <Version>0.9.2</Version>
+    <InformationalVersion>0.9.2</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
-    <AssemblyVersion>0.9.1.0</AssemblyVersion>
-    <FileVersion>0.9.1.0</FileVersion>
+    <AssemblyVersion>0.9.2.0</AssemblyVersion>
+    <FileVersion>0.9.2.0</FileVersion>
   </PropertyGroup>
   <ItemGroup>
     <Using Remove="System.Drawing" />
@@ -29,6 +29,8 @@
     <Compile Remove="Tests\**\*.cs" />
     <Resource Include="Resources\PmnMark.png" />
     <Resource Include="Resources\PmnMinerApp.ico" />
+    <Resource Include="Resources\Fonts\*.ttf" />
+    <None Update="Resources\Fonts\*-OFL.txt" Link="licenses\%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
     <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\README.md" Link="README.md" CopyToPublishDirectory="PreserveNewest" />
     <None Update="miner\.gitkeep"><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></None>

@@ -77,7 +77,7 @@ public sealed class HashrateChart : FrameworkElement
     private void DrawAxisLabel(DrawingContext dc, string label, double x, double y)
     {
         var text = new FormattedText(label, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
-            new Typeface((FontFamily)FindResource("MonoFont"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal),
+            new Typeface((FontFamily)FindResource("BodyFont"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal),
             10, (Brush)FindResource("Muted"), VisualTreeHelper.GetDpi(this).PixelsPerDip);
         dc.DrawText(text, new Point(x, y - text.Height / 2));
     }

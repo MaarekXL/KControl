@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="{DynamicResource RewardsTitle}" Icon="Resources/PmnMinerApp.ico" Width="640" Height="460" MinWidth="520" MinHeight="300"
         Background="{StaticResource Canvas}" Foreground="{StaticResource Ink}" WindowStartupLocation="CenterOwner"
-        FontFamily="Segoe UI" FontSize="13">
+        FontFamily="{StaticResource BodyFont}" FontSize="13">
     <Grid Margin="20">
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
         <TextBlock Text="{DynamicResource RewardsTitle}" Style="{StaticResource PanelTitle}" Margin="0,0,0,12"/>
@@ -32,7 +32,7 @@
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="122"/><ColumnDefinition/><ColumnDefinition Width="132"/><ColumnDefinition Width="96"/></Grid.ColumnDefinitions>
                                 <TextBlock Text="{Binding LocalTime}" Style="{StaticResource Caption}" VerticalAlignment="Center"/>
                                 <TextBlock Grid.Column="1" Text="{Binding Description}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,5,0"/>
-                                <TextBlock Grid.Column="2" Text="{Binding Amount}" Foreground="{StaticResource Cyan}" FontFamily="{StaticResource MonoFont}"
+                                <TextBlock Grid.Column="2" Text="{Binding Amount}" Foreground="{StaticResource Cyan}" FontFamily="{StaticResource BodyFont}"
                                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding Amount}"/>
                                 <Button Grid.Column="3" Content="{DynamicResource RewardSeeTransaction}" Tag="{Binding Transaction}" Click="OpenTransaction_Click"
                                         MinHeight="24" Padding="7,3" HorizontalAlignment="Right">

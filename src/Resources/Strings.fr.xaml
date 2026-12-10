@@ -157,4 +157,5 @@
  <sys:String x:Key="RewardsTime" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Heure</sys:String>
  <sys:String x:Key="RewardsType" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Événement</sys:String>
  <sys:String x:Key="RewardsAmount" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Montant</sys:String>
+ <sys:String x:Key="GpuCounterHint" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Acceptés / rejetés pour ce GPU</sys:String>
 </ResourceDictionary>

@@ -12,7 +12,8 @@ public sealed class MinerService : IAsyncDisposable
     private readonly SemaphoreSlim _gate = new(1, 1);
     private long _generation;
     public bool IsRunning => _process is { HasExited: false };
-    public event Action<string>? LineReceived;
+    internal long Generation => Volatile.Read(ref _generation);
+    public event Action<string, long>? LineReceived;
     public event Action<int>? Exited;
 
     public async Task StartAsync(
@@ -91,7 +92,7 @@ public sealed class MinerService : IAsyncDisposable
     private void OnOutput(Process process, long generation, string? line)
     {
         if (!ReferenceEquals(_process, process) || generation != _generation || string.IsNullOrWhiteSpace(line)) return;
-        LineReceived?.Invoke(line);
+        LineReceived?.Invoke(line, generation);
     }
 
     private void OnExited(Process process, long generation)

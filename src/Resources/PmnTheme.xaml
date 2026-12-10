@@ -18,8 +18,8 @@
         <GradientStop Color="#0322E5EA" Offset="1"/>
     </LinearGradientBrush>
 
-    <FontFamily x:Key="DisplayFont">Bahnschrift, Segoe UI</FontFamily>
-    <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas</FontFamily>
+    <FontFamily x:Key="DisplayFont">pack://application:,,,/PmnMinerApp;component/Resources/Fonts/#Unbounded</FontFamily>
+    <FontFamily x:Key="BodyFont">pack://application:,,,/PmnMinerApp;component/Resources/Fonts/#Hanken Grotesk</FontFamily>
     <Geometry x:Key="BoltIcon">M9,1 3,10 8,10 7,17 15,7 10,7 12,1Z</Geometry>
     <Geometry x:Key="TemperatureIcon">M7,10 V4 A2,2 0 0 1 11,4 V10 A4,4 0 1 1 7,10 M9,6 V13</Geometry>
     <Geometry x:Key="EfficiencyIcon">M2,15 A7,7 0 1 1 16,15 M9,13 L13,7</Geometry>
@@ -30,6 +30,7 @@
 
     <Style TargetType="TextBlock">
         <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+        <Setter Property="FontFamily" Value="{StaticResource BodyFont}"/>
     </Style>
     <Style x:Key="Caption" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
         <Setter Property="Foreground" Value="{StaticResource Muted}"/>
@@ -38,13 +39,14 @@
     </Style>
     <Style x:Key="PanelTitle" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
         <Setter Property="FontFamily" Value="{StaticResource DisplayFont}"/>
-        <Setter Property="FontSize" Value="18"/>
+        <Setter Property="FontSize" Value="15"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
     <Style x:Key="MetricValue" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
-        <Setter Property="FontFamily" Value="{StaticResource MonoFont}"/>
+        <Setter Property="FontFamily" Value="{StaticResource BodyFont}"/>
         <Setter Property="FontSize" Value="21"/>
+        <Setter Property="Typography.NumeralAlignment" Value="Tabular"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
     </Style>
     <Style x:Key="PanelIcon" TargetType="Path">
@@ -74,6 +76,33 @@
         <Setter Property="CornerRadius" Value="13"/>
         <Setter Property="Padding" Value="15,12"/>
     </Style>
+    <Style TargetType="ToolTip">
+        <Setter Property="Background" Value="{StaticResource Raised}"/>
+        <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+        <Setter Property="BorderBrush" Value="#53617C"/>
+        <Setter Property="FontFamily" Value="{StaticResource BodyFont}"/>
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="Padding" Value="9,6"/>
+        <Setter Property="MaxWidth" Value="480"/>
+        <Setter Property="OverridesDefaultStyle" Value="True"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToolTip">
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="1" CornerRadius="7" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter>
+                            <ContentPresenter.Resources>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                    <Setter Property="TextWrapping" Value="Wrap"/>
+                                </Style>
+                            </ContentPresenter.Resources>
+                        </ContentPresenter>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style x:Key="KeyboardFocus">
         <Setter Property="Control.Template">
             <Setter.Value>
@@ -177,7 +206,7 @@
         <Setter Property="MinHeight" Value="0"/>
         <Setter Property="Margin" Value="0,1"/>
         <Setter Property="IsReadOnly" Value="True"/>
-        <Setter Property="FontFamily" Value="{StaticResource MonoFont}"/>
+        <Setter Property="FontFamily" Value="{StaticResource BodyFont}"/>
         <Setter Property="FontSize" Value="11"/>
     </Style>
 

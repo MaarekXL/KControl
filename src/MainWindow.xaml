@@ -4,7 +4,7 @@
         xmlns:controls="clr-namespace:PmnMinerApp.Controls"
         Title="PMN Miner App" Icon="Resources/PmnMinerApp.ico" Width="1260" Height="870" MinWidth="1040" MinHeight="720"
         Background="{StaticResource Canvas}" Foreground="{StaticResource Ink}" WindowStartupLocation="CenterScreen"
-        FontFamily="Segoe UI" FontSize="13" UseLayoutRounding="True" Closing="Window_Closing">
+        FontFamily="{StaticResource BodyFont}" FontSize="13" UseLayoutRounding="True" Closing="Window_Closing">
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolVisibility"/>
         <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource Caption}">
@@ -23,7 +23,7 @@
                         <Image Source="Resources/PmnMark.png" Margin="4" Stretch="Uniform" />
                     </Border>
                     <StackPanel Margin="11,0,0,0" VerticalAlignment="Center">
-                        <TextBlock Text="PMN Miner App" FontFamily="{StaticResource DisplayFont}" FontSize="23" FontWeight="SemiBold"/>
+                        <TextBlock Text="PMN Miner App" FontFamily="{StaticResource DisplayFont}" FontSize="20" FontWeight="SemiBold"/>
                         <TextBlock Text="{DynamicResource AppSubtitle}" Style="{StaticResource Caption}" Margin="1,0,0,0"/>
                     </StackPanel>
                 </StackPanel>
@@ -65,12 +65,12 @@
                             <Border Width="3" Height="15" CornerRadius="1" Background="{StaticResource Red}" Margin="0,0,9,0"/>
                             <TextBlock Text="{DynamicResource Hashrate}" FontSize="15" FontWeight="SemiBold"/>
                         </StackPanel>
-                        <TextBlock Text="{Binding Hashrate}" FontFamily="{StaticResource DisplayFont}" FontSize="43"
+                        <TextBlock Text="{Binding Hashrate}" FontFamily="{StaticResource DisplayFont}" FontSize="33"
                                    FontWeight="SemiBold" Foreground="{StaticResource Cyan}" Margin="0,2,0,3" TextTrimming="CharacterEllipsis"/>
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="{DynamicResource SessionUptime}" Style="{StaticResource Caption}" Margin="0,0,9,0"/>
                             <TextBlock Text="{Binding Uptime}" Style="{StaticResource Caption}" Foreground="{StaticResource Ink}"
-                                       FontFamily="{StaticResource MonoFont}"/>
+                                       FontFamily="{StaticResource BodyFont}"/>
                         </StackPanel>
                     </StackPanel>
                     <Grid Grid.Column="1" Margin="4,0,14,0">
@@ -104,15 +104,15 @@
                             <Grid.RowDefinitions><RowDefinition Height="25"/><RowDefinition/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                             <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                             <TextBlock Text="{DynamicResource RewardsTitle}" FontFamily="{StaticResource DisplayFont}"
-                                       FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                       FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                             <Button Grid.Column="1" Content="{DynamicResource RewardsDetails}" Click="ShowRewards_Click"
                                     IsEnabled="{Binding CanShowRewardDetails}" MinHeight="20" Padding="5,2" FontSize="10" Margin="5,0,0,1"/>
                             <TextBlock Grid.Row="1" Text="{DynamicResource RewardsCredited}" Style="{StaticResource Caption}" VerticalAlignment="Center"/>
-                            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding RewardsCredited}" FontFamily="{StaticResource MonoFont}"
+                            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding RewardsCredited}" FontFamily="{StaticResource BodyFont}"
                                        FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Right" VerticalAlignment="Center"
                                        Foreground="{StaticResource Cyan}" Margin="5,0,0,0"/>
                             <TextBlock Grid.Row="2" Text="{DynamicResource RewardsPaid}" Style="{StaticResource Caption}" VerticalAlignment="Center"/>
-                            <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding RewardsPaid}" FontFamily="{StaticResource MonoFont}"
+                            <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding RewardsPaid}" FontFamily="{StaticResource BodyFont}"
                                        FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="5,0,0,0"/>
                             <Grid Grid.Row="3" Grid.ColumnSpan="2" Margin="0,3,0,1">
                                 <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -193,8 +193,14 @@
                                                                           IsEnabled="{Binding DataContext.ConfigurationEnabled, RelativeSource={RelativeSource AncestorType=Window}}">
                                                                     <TextBlock Text="{Binding DisplayName}" ToolTip="{Binding DisplayName}" TextTrimming="CharacterEllipsis"/>
                                                                 </CheckBox>
-                                                                <TextBlock Text="{Binding DetailText}" ToolTip="{Binding DetailText}" TextTrimming="CharacterEllipsis"
-                                                                           Style="{StaticResource Caption}" FontSize="10" Margin="22,2,0,0"/>
+                                                                <DockPanel Margin="22,2,0,0">
+                                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding CounterText}" Style="{StaticResource Caption}"
+                                                                               Foreground="{StaticResource Cyan}" FontSize="11" Margin="8,0,0,0"
+                                                                               AutomationProperties.Name="{DynamicResource GpuCounterHint}"
+                                                                               ToolTip="{DynamicResource GpuCounterHint}"/>
+                                                                    <TextBlock Text="{Binding DetailText}" ToolTip="{Binding DetailText}" TextTrimming="CharacterEllipsis"
+                                                                               Style="{StaticResource Caption}" FontSize="10" VerticalAlignment="Center"/>
+                                                                </DockPanel>
                                                             </StackPanel>
                                                             <ComboBox Grid.Column="1" Margin="5,0,0,0" FontSize="11" VerticalAlignment="Center"
                                                                       ToolTip="{Binding SelectedTier.DisplayName}" AutomationProperties.Name="{DynamicResource AutoPerGpu}"
@@ -303,7 +309,7 @@
                                     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <TextBlock Text="{DynamicResource PowerLimit}" Style="{StaticResource Caption}" VerticalAlignment="Center"/>
                                     <TextBlock Grid.Column="1" Text="{Binding PowerLimit, StringFormat={}{0:0} W}" Foreground="{StaticResource Cyan}"
-                                               FontFamily="{StaticResource MonoFont}" FontWeight="SemiBold"/>
+                                               FontFamily="{StaticResource BodyFont}" FontWeight="SemiBold"/>
                                 </Grid>
                                 <Slider Minimum="{Binding PowerMinimum}" Maximum="{Binding PowerMaximum}" Value="{Binding PowerLimit}"
                                         TickFrequency="5" IsSnapToTickEnabled="True" AutomationProperties.Name="{DynamicResource PowerLimit}"/>
@@ -400,7 +406,7 @@
         <Border Grid.Row="2" Background="#0A1126" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0">
             <DockPanel Margin="24,0" LastChildFill="False">
                 <TextBlock DockPanel.Dock="Left" Text="{DynamicResource CommunityFrontend}" Style="{StaticResource Caption}" VerticalAlignment="Center"/>
-                <TextBlock DockPanel.Dock="Right" Text="v0.9.1  ·  Keryx H18" Style="{StaticResource Caption}" FontFamily="{StaticResource MonoFont}" VerticalAlignment="Center"/>
+                <TextBlock DockPanel.Dock="Right" Text="v0.9.2  ·  Keryx H18" Style="{StaticResource Caption}" FontFamily="{StaticResource BodyFont}" VerticalAlignment="Center"/>
             </DockPanel>
         </Border>
     </Grid>

@@ -26,3 +26,7 @@ dotnet build src/PmnMinerApp.csproj -c Release
 dotnet run --project src/Tests/PmnMinerApp.SmokeTests.csproj -c Release
 dotnet publish src/PmnMinerApp.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o artifacts/PMN-Miner-App-win-x64
 ```
+
+## Typography
+
+The app bundles [Unbounded](https://github.com/googlefonts/unbounded) for headings and [Hanken Grotesk](https://github.com/marcologous/hanken-grotesk) for interface text. Both are distributed under the SIL Open Font License, included with the source and Windows package.

@@ -41,6 +41,20 @@ Check(pool.Accepted == 12 && pool.Rejected == 6, "pool summary counters");
 var rate = parser.Parse("Current hashrate is 1.45 Mhash/s", new MinerStats(), false);
 Check(Math.Abs(rate.HashrateMh - 1.45) < 0.0001, "Mhash/s parser");
 
+Check(MinerLogParser.TryParseDeviceShares(
+        "[2026-12-10T11:55:16 INFO] Device #0 (NVIDIA GeForce RTX 5050): 1.13 Mhash/s | 70 °C | Fan 50% | A: 52 / R: 0",
+        out var gpu, out var gpuAccepted, out var gpuRejected)
+      && gpu == 0 && gpuAccepted == 52 && gpuRejected == 0, "Suprnova cumulative counters belong to the named CUDA device");
+Check(MinerLogParser.TryParseDeviceShares("Device #12: 0 hash/s (preparing) | A: 3 / R: 2",
+        out gpu, out gpuAccepted, out gpuRejected)
+      && gpu == 12 && gpuAccepted == 3 && gpuRejected == 2, "GPU number and rejected share count are independent");
+Check(!MinerLogParser.TryParseDeviceShares("Shares: Accepted: 52 Stale: 0 Pending: 0", out _, out _, out _)
+      && !MinerLogParser.TryParseDeviceShares("Share accepted (GPU0)", out _, out _, out _),
+    "aggregate and incremental log messages cannot substitute for a device snapshot");
+Check(MinerLogParser.TryParseDeviceIndex("GPU3", out gpu) && gpu == 3
+      && MinerLogParser.TryParseDeviceIndex("#1 (NVIDIA GeForce)", out gpu) && gpu == 1
+      && !MinerLogParser.TryParseDeviceIndex("CPU0", out _), "miner API device labels");
+
 var minerConfig = new MinerConfig { StatsAddress = "127.0.0.1", StatsPort = 3338 };
 var selections = new[]
 {
@@ -89,7 +103,7 @@ Check(officialStats is { AcceptedBlocks: 3, Shares: null }
 var suprnovaStats = JsonSerializer.Deserialize<MinerApiStats>(
     """{"total_hashrate_hs":2300000,"shares":{"accepted":25,"rejected":2},"inference_paused_all":true,"devices":[{"name":"#0 (NVIDIA GPU):","hashrate_hs":2300000,"fan_pct":51,"power_w":98.5}]}""");
 Check(suprnovaStats is { Shares: { Accepted: 25, Rejected: 2 }, InferencePausedAll: true }
-      && suprnovaStats.Devices.Single() is { Name: "#0 (NVIDIA GPU):", SuprnovaFanPercent: 51, SuprnovaPowerDrawW: 98.5 },
+      && suprnovaStats.Devices.Single() is { Name: "#0 (NVIDIA GPU):", SuprnovaFanPercent: 51, SuprnovaPowerDrawW: 98.5, BlocksAccepted: null, BlocksRejected: null },
     "Suprnova 0.18 stats response");
 
 var previousSettings = JsonSerializer.Deserialize<UserSettings>(

@@ -35,8 +35,8 @@ public sealed class MinerApiDevice
     [JsonPropertyName("fan_pct")] public double? SuprnovaFanPercent { get; set; }
     [JsonPropertyName("power_w")] public double? SuprnovaPowerDrawW { get; set; }
     [JsonPropertyName("hashrate_hs")] public double HashrateHs { get; set; }
-    [JsonPropertyName("blocks_accepted")] public long BlocksAccepted { get; set; }
-    [JsonPropertyName("blocks_rejected")] public long BlocksRejected { get; set; }
+    [JsonPropertyName("blocks_accepted")] public long? BlocksAccepted { get; set; }
+    [JsonPropertyName("blocks_rejected")] public long? BlocksRejected { get; set; }
     [JsonPropertyName("temp_c")] public double? TemperatureC { get; set; }
     [JsonPropertyName("memory_temp_c")] public double? MemoryTemperatureC { get; set; }
     [JsonPropertyName("fan_percent")] public double? FanPercent { get; set; }

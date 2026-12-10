@@ -30,7 +30,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     private readonly CancellationTokenSource _lifetime = new();
     private Task? _monitorTask;
     private readonly object _pendingLogGate = new();
-    private readonly Queue<(string Line, bool IsMiner)> _pendingLogs = new();
+    private readonly Queue<(string Line, bool IsMiner, long Generation)> _pendingLogs = new();
     private readonly Queue<LogEntry> _pausedLogEntries = new();
     private readonly Dictionary<string, PowerChange> _powerChanges = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<int, int> _minerGpuIndexMap = [];
@@ -233,7 +233,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         SaveEscrowCertCommand = new(SaveEscrowCertificateAsync);
         foreach (var command in new[] { StartCommand, StopCommand, StartNodeCommand, StopNodeCommand, ApplyPowerCommand, RefreshCommand, ResumeLogCommand, CopyEscrowKeyCommand, PasteEscrowCertCommand, SaveEscrowCertCommand })
             command.Failed += ex => AddApplicationLog(ex.Message, LogSeverity.Warning);
-        _miner.LineReceived += line => QueueExternalLog(line, true);
+        _miner.LineReceived += (line, generation) => QueueExternalLog(line, true, generation);
         _node.LineReceived += line => QueueExternalLog(line, false);
         _miner.Exited += code =>
         {
@@ -707,10 +707,11 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
                             _ = logDispatcher.BeginInvoke(() => AddApplicationLog($"NVIDIA: {ex.Message}", LogSeverity.Warning));
                     }
                 }
+                var minerGeneration = _miner.Generation;
                 if (_miner.IsRunning) api = await _statsApi.TryGetAsync(_activeMinerConfig.StatsAddress, _activeMinerConfig.StatsPort, ct);
                 if (IsSoloMode) nodeReachable = await IsNodeReachableAsync(NodeAddress, NodePort, ct);
                 if (Application.Current?.Dispatcher is { HasShutdownStarted: false } dispatcher)
-                    await dispatcher.InvokeAsync(() => ApplyMonitoring(metrics, api, nodeReachable));
+                    await dispatcher.InvokeAsync(() => ApplyMonitoring(metrics, minerGeneration == _miner.Generation ? api : null, nodeReachable));
             }
         }
         catch (OperationCanceledException) { }
@@ -765,13 +766,11 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
                     ? ""
                     : string.Format(T("ServiceStanding"), api.ServiceStatus);
             foreach (var device in api.Devices)
-            {
-                if (TryParseMinerDeviceIndex(device.Name ?? device.Id, out var logicalIndex))
-                {
-                    var physicalIndex = _minerGpuIndexMap.GetValueOrDefault(logicalIndex, logicalIndex);
-                    Gpus.FirstOrDefault(x => x.Index == physicalIndex)?.ApplyMinerStats(device);
-                }
-            }
+                if (MinerLogParser.TryParseDeviceIndex(device.Name ?? device.Id, out var logicalIndex))
+                    FindMinerGpu(logicalIndex)?.ApplyMinerStats(device, includeBlockCounters: IsSoloMode);
+            if (IsPoolMode && api.Shares is { } shares && _minerGpuIndexMap.Count == 1)
+                FindMinerGpu(0)?.ApplyShareCounters(shares.Accepted, shares.Rejected);
+
             var suprnovaPreparing = _activeMinerBackend == MinerBackend.Suprnova
                 && hashMh <= 0.0001
                 && DateTime.UtcNow - _minerStartedAtUtc < TimeSpan.FromMinutes(30);
@@ -893,7 +892,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         catch (Exception ex) { EscrowStatus = ex.Message; }
     }
 
-    private void QueueExternalLog(string line, bool isMiner)
+    private void QueueExternalLog(string line, bool isMiner, long generation = 0)
     {
         var schedule = false;
         lock (_pendingLogGate)
@@ -903,7 +902,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             if (isMiner && !IsPoolShareLine(line) && line == _lastMinerLine && DateTime.UtcNow - _lastMinerLineAt < TimeSpan.FromSeconds(1)) return;
             if (isMiner) { _lastMinerLine = line; _lastMinerLineAt = DateTime.UtcNow; }
             if (_pendingLogs.Count >= 2_000) { _pendingLogs.Dequeue(); _droppedLogCount++; }
-            _pendingLogs.Enqueue((line, isMiner));
+            _pendingLogs.Enqueue((line, isMiner, generation));
             if (!_logDrainScheduled) { _logDrainScheduled = true; schedule = true; }
         }
         if (schedule && Application.Current?.Dispatcher is { HasShutdownStarted: false } dispatcher)
@@ -912,7 +911,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
     private void DrainPendingLogs()
     {
-        var batch = new List<(string Line, bool IsMiner)>(250);
+        var batch = new List<(string Line, bool IsMiner, long Generation)>(250);
         var dropped = 0; var more = false;
         lock (_pendingLogGate)
         {
@@ -921,7 +920,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             more = _pendingLogs.Count > 0;
             if (!more) _logDrainScheduled = false;
         }
-        foreach (var item in batch) AddLogCore(item.Line, item.IsMiner);
+        foreach (var item in batch) AddLogCore(item.Line, item.IsMiner, item.Generation);
         if (dropped > 0) AddApplicationLog(string.Format(T("LogLinesSkipped"), dropped), LogSeverity.Warning);
         if (more && Application.Current?.Dispatcher is { HasShutdownStarted: false } dispatcher)
             dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(DrainPendingLogs));
@@ -929,8 +928,14 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
     private void AddApplicationLog(string line, LogSeverity severity = LogSeverity.Info, string? blocker = null) => AddLogEntry(line, severity, blocker);
 
-    private void AddLogCore(string line, bool isMiner)
+    private void AddLogCore(string line, bool isMiner, long generation)
     {
+        if (isMiner && generation != _miner.Generation)
+        {
+            AddApplicationLog(line);
+            return;
+        }
+
         if (IsSoloMode) CaptureEscrowKey(line);
         var syncProgressChanged = !isMiner && ParseNodeProgress(line);
         var modelProgressChanged = false;
@@ -938,6 +943,8 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         if (isMiner)
         {
             ObserveEscrowClaim(line);
+            if (IsPoolMode && MinerLogParser.TryParseDeviceShares(line, out var gpu, out var accepted, out var rejected))
+                FindMinerGpu(gpu)?.ApplyShareCounters(accepted, rejected);
             var previous = _fallbackStats;
             _fallbackStats = _logParser.Parse(line, _fallbackStats, IsPoolMode);
             poolStatsChanged = previous.Accepted != _fallbackStats.Accepted || previous.Rejected != _fallbackStats.Rejected;
@@ -945,6 +952,8 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             {
                 Accepted = _fallbackStats.Accepted;
                 Rejected = _fallbackStats.Rejected;
+                if (_activeMinerBackend == MinerBackend.Reference && _minerGpuIndexMap.Count == 1)
+                    FindMinerGpu(0)?.ApplyShareCounters(Accepted, Rejected);
             }
             if (_miner.IsRunning && _fallbackStats.HashrateMh > 0)
             {
@@ -1030,16 +1039,11 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         return string.Format(T("LogRepeatedRelayWarning"), count);
     }
 
-    private static bool TryParseMinerDeviceIndex(string? deviceId, out int index)
-    {
-        index = -1;
-        if (string.IsNullOrWhiteSpace(deviceId)) return false;
-        // Current releases use values such as "#0 NVIDIA ...". Accept the
-        // compact "GPU0" spelling as well because it appears in upstream
-        // tests and keeps the frontend tolerant of future stats formatting.
-        var match = Regex.Match(deviceId, @"(?i)(?:^#\s*|^GPU\s*)(\d+)\b");
-        return match.Success && int.TryParse(match.Groups[1].Value, out index);
-    }
+    private GpuDeviceViewModel? FindMinerGpu(int logicalIndex) =>
+        _minerGpuIndexMap.TryGetValue(logicalIndex, out var physicalIndex)
+            ? Gpus.FirstOrDefault(gpu => gpu.Index == physicalIndex)
+            : null;
+
     private static bool IsPoolShareLine(string line) => Regex.IsMatch(line, @"(?i)\b(?:Share accepted|Share rejected by pool|Stale share|Duplicate share|Low difficulty share|Shares:)\b");
     private static string? DetectBlocker(string line)
     {

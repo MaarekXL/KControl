@@ -11,6 +11,31 @@ public sealed partial class MinerLogParser
         return isPool ? ParsePoolCounters(line, current) : ParseSoloCounters(line, current);
     }
 
+    internal static bool TryParseDeviceShares(string line, out int index, out long accepted, out long rejected)
+    {
+        index = -1;
+        accepted = rejected = 0;
+        var match = DeviceShareSummary().Match(line);
+        return match.Success
+            && int.TryParse(match.Groups["index"].ValueSpan, NumberStyles.None, CultureInfo.InvariantCulture, out index)
+            && long.TryParse(match.Groups["accepted"].ValueSpan, NumberStyles.None, CultureInfo.InvariantCulture, out accepted)
+            && long.TryParse(match.Groups["rejected"].ValueSpan, NumberStyles.None, CultureInfo.InvariantCulture, out rejected);
+    }
+
+    internal static bool TryParseDeviceIndex(string? label, out int index)
+    {
+        index = -1;
+        return label is not null && int.TryParse(DeviceIndex().Match(label).Groups["index"].ValueSpan,
+            NumberStyles.None, CultureInfo.InvariantCulture, out index);
+    }
+
+    // Suprnova prints one cumulative A/R report per CUDA device on its hashrate tick.
+    [GeneratedRegex(@"\bDevice\s+(?:#\s*|GPU\s*#?\s*)(?<index>\d+)\b[^\r\n]*?\|\s*A:\s*(?<accepted>\d+)\s*/\s*R:\s*(?<rejected>\d+)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex DeviceShareSummary();
+
+    [GeneratedRegex(@"^\s*(?:#\s*|GPU\s*#?\s*)(?<index>\d+)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex DeviceIndex();
+
     private static MinerStats ParseHashrate(string line, MinerStats current)
     {
         var match = Hashrate().Match(line);
