@@ -18,7 +18,7 @@ public sealed partial class MainViewModel
     internal event Action? HistoryChanged;
     internal MiningSession[] History => _history.Values.OrderByDescending(session => session.Started).ToArray();
     internal bool CanExportHistory => _history.Count > 0 || _deletedWalletActivity.Any(activity => activity.Payouts.Length > 0);
-    internal decimal? ElectricityRate { get; private set; }
+    internal SessionValuationRates ValuationRates { get; private set; } = new(null, null);
 
     public string SessionEnergyText
     {
@@ -40,7 +40,7 @@ public sealed partial class MainViewModel
         {
             foreach (var session in await _historyStore.LoadAsync(HistoryWarning)) _history[session.Id] = session;
             _deletedWalletActivity.AddRange(await _historyStore.LoadDeletedWalletActivityAsync(HistoryWarning));
-            ElectricityRate = await _historyStore.LoadRateAsync();
+            ValuationRates = await _historyStore.LoadValuationRatesAsync();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
         {
@@ -56,7 +56,7 @@ public sealed partial class MainViewModel
         _sessionMeasurement = new(gpus);
         _nextHistorySave = session.Started.AddSeconds(20);
         UpdateHistory(new(session.Id, session.Source, session.Address, session.Started, session.Started, null, false,
-            null, ElectricityRate, null, null, gpus, [], []), save: true);
+            null, ValuationRates.Electricity, null, null, gpus, [], []), save: true);
     }
 
     private void ObserveHistorySample(DateTimeOffset at, IReadOnlyDictionary<int, GpuMetrics>? metrics, double? hashMh)
@@ -124,7 +124,7 @@ public sealed partial class MainViewModel
         _history.Values.Select(session => session.WalletActivity).Concat(_deletedWalletActivity).Where(activity =>
             activity.Source == record.Source && string.Equals(activity.Address, record.Address, StringComparison.OrdinalIgnoreCase));
 
-    internal Task ExportHistoryAsync(string path) => SessionHistoryStore.ExportCsvAsync(path, History, _deletedWalletActivity.ToArray());
+    internal Task ExportHistoryAsync(string path) => SessionHistoryStore.ExportCsvAsync(path, History, _deletedWalletActivity.ToArray(), ValuationRates.KrxPrice);
 
     internal async Task<bool> DeleteHistorySessionAsync(Guid id)
     {
@@ -149,12 +149,15 @@ public sealed partial class MainViewModel
         }
     }
 
-    internal async Task SetElectricityRateAsync(decimal? rate)
+    internal async Task SetValuationRatesAsync(SessionValuationRates rates)
     {
-        await _historyStore.SaveRateAsync(rate);
-        ElectricityRate = rate;
-        if (_rewardSession is { Ended: null } rewards && _history.TryGetValue(rewards.Id, out var session))
-            UpdateHistory(session with { Rate = rate }, save: true);
+        await _historyStore.SaveValuationRatesAsync(rates);
+        ValuationRates = rates;
+        if (_rewardSession is { Ended: null } rewards && _history.TryGetValue(rewards.Id, out var session)
+            && session.Rate != rates.Electricity)
+            UpdateHistory(session with { Rate = rates.Electricity }, save: true);
+        else
+            HistoryChanged?.Invoke();
     }
 
     private void UpdateHistory(MiningSession session, bool save)

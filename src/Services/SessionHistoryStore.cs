@@ -6,10 +6,13 @@ using PmnMinerApp.Models;
 
 namespace PmnMinerApp.Services;
 
+internal sealed record SessionValuationRates(decimal? Electricity, decimal? KrxPrice);
+
 internal sealed class SessionHistoryStore(string directory)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-    private string RatePath => Path.Combine(directory, "electricity-rate.json");
+    private string LegacyRatePath => Path.Combine(directory, "electricity-rate.json");
+    private string ValuationPath => Path.Combine(directory, "valuation-rates.json");
     private string SessionPath(Guid id) => Path.Combine(directory, $"{id:N}.session.json");
     private string DeletedPath(Guid id) => Path.Combine(directory, $"{id:N}.deleted.json");
 
@@ -33,8 +36,7 @@ internal sealed class SessionHistoryStore(string directory)
         {
             try
             {
-                await using var stream = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
-                var record = await JsonSerializer.DeserializeAsync<T>(stream, Json);
+                var record = await ReadJsonAsync<T>(path);
                 if (record is null || !validate(record, path)) throw new InvalidDataException("History record is incomplete.");
                 records.Add(record);
             }
@@ -49,29 +51,47 @@ internal sealed class SessionHistoryStore(string directory)
     private static bool SamePath(string path, string expected) =>
         string.Equals(Path.GetFileName(path), Path.GetFileName(expected), StringComparison.OrdinalIgnoreCase);
 
-    internal async Task<decimal?> LoadRateAsync()
+    internal async Task<SessionValuationRates> LoadValuationRatesAsync()
     {
-        if (!File.Exists(RatePath)) return null;
-        await using var stream = File.Open(RatePath, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
-        var rate = await JsonSerializer.DeserializeAsync<decimal?>(stream, Json);
-        return ValidRate(rate) ? rate : null;
+        var rates = File.Exists(ValuationPath)
+            ? await ReadJsonAsync<SessionValuationRates>(ValuationPath) ?? new(null, null)
+            : new(File.Exists(LegacyRatePath) ? await ReadJsonAsync<decimal?>(LegacyRatePath) : null, null);
+        return new(ValidRate(rates.Electricity) ? rates.Electricity : null,
+            ValidKrxPrice(rates.KrxPrice) ? rates.KrxPrice : null);
     }
 
-    internal static bool TryParseRate(string text, out decimal? rate)
+    private static async Task<T?> ReadJsonAsync<T>(string path)
     {
-        rate = null;
-        var normalized = text.Trim().Replace(',', '.');
-        if (normalized.Length == 0) return true;
-        if (!decimal.TryParse(normalized, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var value)
-            || !ValidRate(value)) return false;
+        await using var stream = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+        return await JsonSerializer.DeserializeAsync<T>(stream, Json);
+    }
 
-        rate = value;
+    internal static bool TryParseRate(string text, out decimal? rate) =>
+        TryParseOptionalDecimal(text.Trim().Replace(',', '.'), out rate) && ValidRate(rate);
+
+    internal static bool TryParseKrxPrice(string text, out decimal? price)
+    {
+        price = null;
+        var normalized = text.Trim().Replace(',', '.');
+        var separator = normalized.IndexOf('.');
+        if (separator >= 0 && normalized.Length - separator - 1 > 7) return false;
+        return TryParseOptionalDecimal(normalized, out price) && ValidKrxPrice(price);
+    }
+
+    private static bool TryParseOptionalDecimal(string text, out decimal? result)
+    {
+        result = null;
+        if (text.Length == 0) return true;
+        if (!decimal.TryParse(text, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var value)) return false;
+        result = value;
         return true;
     }
 
     private static bool ValidRate(decimal? rate) => rate is null or (>= 0 and <= 1000);
+    private static bool ValidKrxPrice(decimal? price) =>
+        price is null || price.Value >= 0 && price.Value == decimal.Round(price.Value, 7);
 
-    internal Task SaveRateAsync(decimal? rate) => WriteAsync(RatePath, rate);
+    internal Task SaveValuationRatesAsync(SessionValuationRates rates) => WriteAsync(ValuationPath, rates);
 
     internal Task SaveAsync(MiningSession session) =>
         File.Exists(DeletedPath(session.Id)) ? Task.CompletedTask : WriteAsync(SessionPath(session.Id), session);
@@ -100,17 +120,19 @@ internal sealed class SessionHistoryStore(string directory)
         }
     }
 
-    internal static async Task ExportCsvAsync(string path, IReadOnlyList<MiningSession> sessions, IEnumerable<WalletActivity> deletedWalletActivity)
+    internal static async Task ExportCsvAsync(string path, IReadOnlyList<MiningSession> sessions, IEnumerable<WalletActivity> deletedWalletActivity, decimal? krxPrice)
     {
         await using var writer = new StreamWriter(path, append: false, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
-        await Row("type", "session_id", "source", "wallet", "started_at", "ended_at", "duration_seconds", "status",
+        string[] columns = ["type", "session_id", "source", "wallet", "started_at", "ended_at", "duration_seconds", "status",
             "average_mh_s", "gpu", "accepted", "rejected", "kwh", "eur_per_kwh", "cost_eur",
-            "credited_krx", "paid_krx", "paid_at", "transaction_id");
+            "credited_krx", "paid_krx", "paid_at", "transaction_id", "eur_per_krx", "estimated_net_eur"];
+        await Row(columns);
         foreach (var session in sessions)
         {
             await Row("session", session.Id, session.Source, session.Address, session.Started, session.Ended,
                 session.Duration.TotalSeconds, session.Interrupted ? "interrupted" : session.Ended is null ? "running" : "ended",
-                session.AverageHashrateMh, null, null, null, session.Kwh, session.Rate, session.Cost, session.Credited, session.Paid);
+                session.AverageHashrateMh, null, null, null, session.Kwh, session.Rate, session.Cost, session.Credited, session.Paid,
+                null, null, krxPrice, session.EstimatedNet(krxPrice));
             foreach (var gpu in session.Gpus)
                 await Row("gpu", session.Id, session.Source, session.Address, null, null, null, null, null,
                     gpu.Name, gpu.Accepted, gpu.Rejected, gpu.Kwh, session.Rate, gpu.Kwh is double kwh ? (decimal)kwh * session.Rate : null);
@@ -120,7 +142,7 @@ internal sealed class SessionHistoryStore(string directory)
                 null, null, null, null, payout.Entry.Krx, payout.Entry.At, payout.Entry.TransactionId);
 
         Task Row(params object?[] values) => writer.WriteLineAsync(string.Join(",",
-            Enumerable.Range(0, 19).Select(index => Csv(index < values.Length ? values[index] : null))));
+            Enumerable.Range(0, columns.Length).Select(index => Csv(index < values.Length ? values[index] : null))));
     }
 
     internal static (RewardSource Source, string Address, RewardEntry Entry)[] WalletPayouts(IEnumerable<WalletActivity> activity) =>

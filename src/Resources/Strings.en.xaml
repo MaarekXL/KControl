@@ -166,10 +166,7 @@
  <sys:String x:Key="HistoryEnergy" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">GPU energy</sys:String>
  <sys:String x:Key="HistoryCost" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Estimated cost</sys:String>
  <sys:String x:Key="HistoryRate" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Electricity (€/kWh)</sys:String>
- <sys:String x:Key="HistoryApplyRate" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Save rate</sys:String>
  <sys:String x:Key="HistoryInvalidRate" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Enter a rate between 0 and 1,000 €/kWh (e.g. 0.2001) or leave the field blank.</sys:String>
- <sys:String x:Key="HistoryRateSaved" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Rate saved for active and future sessions.</sys:String>
- <sys:String x:Key="HistoryRateCleared" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Rate removed from active and future sessions.</sys:String>
  <sys:String x:Key="HistoryExported" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">CSV saved.</sys:String>
  <sys:String x:Key="HistoryGpuBlocks" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">GPUs · Blocks accepted / rejected</sys:String>
  <sys:String x:Key="HistoryGpuShares" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">GPUs · Shares accepted / rejected</sys:String>
@@ -187,4 +184,10 @@
  <sys:String x:Key="HistoryDeleteConfirm" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Delete the {0} session started on {1}? Its statistics will be removed. Recorded wallet payments will remain in CSV exports.</sys:String>
  <sys:String x:Key="HistoryDeleted" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Session deleted.</sys:String>
  <sys:String x:Key="HistoryDeleteUnavailable" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Only ended sessions can be deleted.</sys:String>
+ <sys:String x:Key="HistoryApplyRate" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Save rates</sys:String>
+ <sys:String x:Key="HistoryKrxPrice" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">KRX price (€/KRX)</sys:String>
+ <sys:String x:Key="HistoryEstimatedNet" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Estimated net result</sys:String>
+ <sys:String x:Key="HistoryNetFormula" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Credited KRX × reference price − GPU electricity cost</sys:String>
+ <sys:String x:Key="HistoryInvalidKrxPrice" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Enter a nonnegative KRX price with up to seven decimal places, or leave it blank.</sys:String>
+ <sys:String x:Key="HistoryValuationSaved" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Rates saved.</sys:String>
 </ResourceDictionary>

@@ -166,10 +166,7 @@
  <sys:String x:Key="HistoryEnergy" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Énergie GPU</sys:String>
  <sys:String x:Key="HistoryCost" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Coût estimé</sys:String>
  <sys:String x:Key="HistoryRate" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Électricité (€/kWh)</sys:String>
- <sys:String x:Key="HistoryApplyRate" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Enregistrer le tarif</sys:String>
  <sys:String x:Key="HistoryInvalidRate" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Saisissez un tarif entre 0 et 1 000 €/kWh (ex. 0,2001) ou laissez le champ vide.</sys:String>
- <sys:String x:Key="HistoryRateSaved" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Tarif enregistré pour la session en cours et les suivantes.</sys:String>
- <sys:String x:Key="HistoryRateCleared" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Tarif désactivé pour la session en cours et les suivantes.</sys:String>
  <sys:String x:Key="HistoryExported" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Fichier CSV enregistré.</sys:String>
  <sys:String x:Key="HistoryGpuBlocks" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">GPU · Blocs acceptés / rejetés</sys:String>
  <sys:String x:Key="HistoryGpuShares" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">GPU · Parts acceptées / rejetées</sys:String>
@@ -187,4 +184,10 @@
  <sys:String x:Key="HistoryDeleteConfirm" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Supprimer la session {0} démarrée le {1} ? Ses statistiques seront effacées. Les paiements déjà enregistrés resteront disponibles dans les exports CSV.</sys:String>
  <sys:String x:Key="HistoryDeleted" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Session supprimée.</sys:String>
  <sys:String x:Key="HistoryDeleteUnavailable" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Seules les sessions terminées peuvent être supprimées.</sys:String>
+ <sys:String x:Key="HistoryApplyRate" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Enregistrer les tarifs</sys:String>
+ <sys:String x:Key="HistoryKrxPrice" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Prix KRX (€/KRX)</sys:String>
+ <sys:String x:Key="HistoryEstimatedNet" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Résultat estimé</sys:String>
+ <sys:String x:Key="HistoryNetFormula" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">KRX crédités × prix de référence − coût électrique des GPU</sys:String>
+ <sys:String x:Key="HistoryInvalidKrxPrice" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Saisissez un prix KRX positif ou nul avec au maximum sept décimales, ou laissez le champ vide.</sys:String>
+ <sys:String x:Key="HistoryValuationSaved" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Tarifs enregistrés.</sys:String>
 </ResourceDictionary>

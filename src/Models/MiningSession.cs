@@ -14,6 +14,15 @@ internal sealed record MiningSession(Guid Id, RewardSource Source, string Addres
     internal TimeSpan Duration => (Ended ?? Updated) - Started;
     internal WalletActivity WalletActivity => new(Id, Source, Address, Started, EscrowClaims, Payouts);
 
+    internal decimal? EstimatedNet(decimal? krxPrice)
+    {
+        if (krxPrice is not decimal price || Credited is not decimal credited || Cost is not decimal electricity)
+            return null;
+
+        try { return credited * price - electricity; }
+        catch (OverflowException) { return null; }
+    }
+
     internal MiningSession WithRewards(RewardSnapshot snapshot) => this with
     {
         Credited = snapshot.Credited ?? Credited,

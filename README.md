@@ -21,7 +21,7 @@ The portable package includes the .NET runtime. Download the miner and node sepa
 
 Open **Session history** to review past sessions and export a CSV. Each session records duration, average hashrate, per-GPU accepted and rejected counts, and the KRX credited and paid during mining when reward data is available. Select an ended session and choose **Delete session** to remove its statistics. Recorded wallet payouts remain available in CSV exports. Use **Refresh payments** to check the selected wallet for payouts since the first recorded session. The wallet list and CSV use each payment's on-chain time, including payments received after mining stopped.
 
-The power card and history show GPU energy in kWh using measured power samples. Energy and average hashrate cover sampled intervals, and gaps are skipped. Set an optional electricity rate in €/kWh for the active and future sessions. Session records and the default rate are stored locally in `%LOCALAPPDATA%\PmnMinerApp\sessions`.
+The power card and history show GPU energy in kWh using measured power samples. Energy and average hashrate cover sampled intervals, and gaps are skipped. Set an optional electricity rate in €/kWh for the active and future sessions. Enter a reference price in €/KRX with up to seven decimals. The estimate values credited KRX at that price and subtracts the recorded GPU electricity cost. Changing the reference price recalculates past sessions and CSV exports. Session records and valuation settings are stored locally in `%LOCALAPPDATA%\PmnMinerApp\sessions`.
 
 ## Build and test
 

@@ -92,6 +92,17 @@
                                     <TextBlock Text="{Binding Cost}" FontWeight="SemiBold" ToolTip="{Binding Tariff}"/>
                                 </StackPanel>
                             </UniformGrid>
+                            <Border Background="{StaticResource Input}" BorderBrush="{StaticResource Line}" BorderThickness="1"
+                                    CornerRadius="8" Padding="10,8" Margin="0,0,0,12">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding EstimatedNet}" Foreground="{Binding NetBrush}"
+                                               FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                    <StackPanel>
+                                        <TextBlock Text="{DynamicResource HistoryEstimatedNet}" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{DynamicResource HistoryNetFormula}" Style="{StaticResource Caption}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
                             <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="0,12,0,0">
                                 <StackPanel>
                                     <TextBlock Text="{Binding GpuHeading}" FontWeight="SemiBold" Margin="0,0,0,5"/>
@@ -142,14 +153,18 @@
                 </Grid>
             </Border>
         </Grid>
-        <DockPanel Grid.Row="2" Margin="0,11,0,0" LastChildFill="True">
-            <Button DockPanel.Dock="Right" Content="{DynamicResource Close}" IsCancel="True" MinWidth="86" Margin="8,0,0,0"/>
-            <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
-                <Label Content="{DynamicResource HistoryRate}" Target="{Binding ElementName=Rate}" VerticalAlignment="Center" Padding="0,0,7,0"/>
-                <TextBox x:Name="Rate" Width="80" Margin="0,0,5,0"/>
-                <Button x:Name="SaveRate" Content="{DynamicResource HistoryApplyRate}" Click="SaveRate_Click"/>
-            </StackPanel>
-            <TextBlock x:Name="Feedback" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="10,0,0,0" TextWrapping="Wrap"/>
-        </DockPanel>
+        <StackPanel Grid.Row="2" Margin="0,11,0,0">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="{DynamicResource Close}" IsCancel="True" MinWidth="86" Margin="8,0,0,0"/>
+                <StackPanel Orientation="Horizontal">
+                    <Label Content="{DynamicResource HistoryRate}" Target="{Binding ElementName=Rate}" VerticalAlignment="Center" Padding="0,0,7,0"/>
+                    <TextBox x:Name="Rate" Width="80" Margin="0,0,14,0"/>
+                    <Label Content="{DynamicResource HistoryKrxPrice}" Target="{Binding ElementName=KrxPrice}" VerticalAlignment="Center" Padding="0,0,7,0"/>
+                    <TextBox x:Name="KrxPrice" Width="104" Margin="0,0,7,0"/>
+                    <Button x:Name="SaveRates" Content="{DynamicResource HistoryApplyRate}" Click="SaveRates_Click"/>
+                </StackPanel>
+            </DockPanel>
+            <TextBlock x:Name="Feedback" Style="{StaticResource Caption}" Margin="0,5,0,0" TextWrapping="Wrap"/>
+        </StackPanel>
     </Grid>
 </Window>

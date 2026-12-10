@@ -22,7 +22,7 @@ public partial class HistoryWindow : Window
         _model = model;
         InitializeComponent();
         WindowsAppearance.UseDarkCaption(this);
-        Rate.Text = _model.ElectricityRate?.ToString(_model.RewardsCulture) ?? "";
+        DisplayValuationRates();
         _model.HistoryChanged += RefreshView;
         Closed += (_, _) => _model.HistoryChanged -= RefreshView;
         RefreshView();
@@ -64,6 +64,7 @@ public partial class HistoryWindow : Window
         RefreshPayouts.IsEnabled = !_refreshing && session.Source != RewardSource.Unavailable;
         var payouts = SessionHistoryStore.WalletPayouts(_model.WalletHistory(session));
         var payoutStatus = _statusId == session.Id ? _refreshStatus : null;
+        var net = session.EstimatedNet(_model.ValuationRates.KrxPrice);
         Detail.DataContext = new
         {
             Heading = $"{Source(session.Source)}  ·  {When(session.Started)}",
@@ -72,6 +73,8 @@ public partial class HistoryWindow : Window
             Hashrate = session.AverageHashrateMh is double mh ? $"{mh.ToString("0.00", _model.RewardsCulture)} MH/s" : "—",
             Energy = _model.FormatEnergy(session.Kwh),
             Cost = _model.FormatCost(session.Cost),
+            EstimatedNet = net is decimal amount ? $"{amount.ToString("+0.00#####;−0.00#####;0.00", _model.RewardsCulture)} €" : "—",
+            NetBrush = FindResource(net switch { > 0 => "Cyan", < 0 => "RedText", _ => "Ink" }),
             Tariff = session.Rate is decimal rate ? $"{rate.ToString(_model.RewardsCulture)} €/kWh" : "—",
             Credited = _model.FormatKrx(session.Credited),
             Paid = _model.FormatKrx(session.Paid),
@@ -98,7 +101,13 @@ public partial class HistoryWindow : Window
     private static string Status(MiningSession session) =>
         T(session.Interrupted ? "HistoryInterrupted" : session.Ended is null ? "HistoryRunning" : "HistoryEnded");
 
-    private async void SaveRate_Click(object sender, RoutedEventArgs e)
+    private void DisplayValuationRates()
+    {
+        Rate.Text = _model.ValuationRates.Electricity?.ToString(_model.RewardsCulture) ?? "";
+        KrxPrice.Text = _model.ValuationRates.KrxPrice?.ToString("0.0000000", _model.RewardsCulture) ?? "";
+    }
+
+    private async void SaveRates_Click(object sender, RoutedEventArgs e)
     {
         if (!SessionHistoryStore.TryParseRate(Rate.Text, out var rate))
         {
@@ -107,18 +116,25 @@ public partial class HistoryWindow : Window
             return;
         }
 
-        SaveRate.IsEnabled = false;
+        if (!SessionHistoryStore.TryParseKrxPrice(KrxPrice.Text, out var price))
+        {
+            Feedback.Text = T("HistoryInvalidKrxPrice");
+            KrxPrice.Focus();
+            return;
+        }
+
+        SaveRates.IsEnabled = false;
         try
         {
-            await _model.SetElectricityRateAsync(rate);
-            Rate.Text = rate?.ToString(_model.RewardsCulture) ?? "";
-            Feedback.Text = T(rate.HasValue ? "HistoryRateSaved" : "HistoryRateCleared");
+            await _model.SetValuationRatesAsync(new(rate, price));
+            DisplayValuationRates();
+            Feedback.Text = T("HistoryValuationSaved");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             Feedback.Text = ex.Message;
         }
-        finally { SaveRate.IsEnabled = true; }
+        finally { SaveRates.IsEnabled = true; }
     }
 
     private async void DeleteSession_Click(object sender, RoutedEventArgs e)
