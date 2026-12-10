@@ -1,0 +1,175 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using PmnMinerApp.Infrastructure;
+using PmnMinerApp.Models;
+using PmnMinerApp.Services;
+using PmnMinerApp.ViewModels;
+
+namespace PmnMinerApp;
+
+public partial class HistoryWindow : Window
+{
+    private readonly MainViewModel _model;
+    private bool _refreshing;
+    private string? _refreshStatus;
+    private Guid? _statusId;
+
+    internal HistoryWindow(MainViewModel model)
+    {
+        _model = model;
+        InitializeComponent();
+        WindowsAppearance.UseDarkCaption(this);
+        Rate.Text = _model.ElectricityRate?.ToString(_model.RewardsCulture) ?? "";
+        _model.HistoryChanged += RefreshView;
+        Closed += (_, _) => _model.HistoryChanged -= RefreshView;
+        RefreshView();
+    }
+
+    private static string T(string key) => MainViewModel.HistoryText(key);
+    private string When(DateTimeOffset at) => at.ToLocalTime().ToString("g", _model.RewardsCulture);
+    private Guid? SelectedId => (Sessions.SelectedItem as SessionRow)?.Id;
+
+    private void RefreshView()
+    {
+        var selected = SelectedId;
+        var history = _model.History;
+        var rows = history.Select(session => new SessionRow(session.Id, When(session.Started),
+            $"{Source(session.Source)}  ·  {Status(session)}")).ToArray();
+
+        if (Sessions.ItemsSource is not SessionRow[] previous || !previous.SequenceEqual(rows))
+        {
+            Sessions.ItemsSource = rows;
+            Sessions.SelectedItem = rows.FirstOrDefault(row => row.Id == selected) ?? rows.FirstOrDefault();
+        }
+        Export.IsEnabled = rows.Length > 0;
+        RefreshDetail(history.FirstOrDefault(session => session.Id == SelectedId));
+    }
+
+    private void Session_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        Detail.ScrollToTop();
+        RefreshDetail(_model.History.FirstOrDefault(session => session.Id == SelectedId));
+    }
+
+    private void RefreshDetail(MiningSession? session)
+    {
+        Empty.Visibility = session is null ? Visibility.Visible : Visibility.Collapsed;
+        Detail.Visibility = session is null ? Visibility.Collapsed : Visibility.Visible;
+        if (session is null) return;
+
+        RefreshPayouts.IsEnabled = !_refreshing && session.Source != RewardSource.Unavailable;
+        var payouts = SessionHistoryStore.WalletPayouts(_model.WalletSessions(session));
+        var payoutStatus = _statusId == session.Id ? _refreshStatus : null;
+        Detail.DataContext = new
+        {
+            Heading = $"{Source(session.Source)}  ·  {When(session.Started)}",
+            Wallet = session.Address,
+            Duration = $"{(long)session.Duration.TotalHours:00}:{session.Duration.Minutes:00}:{session.Duration.Seconds:00}",
+            Hashrate = session.AverageHashrateMh is double mh ? $"{mh.ToString("0.00", _model.RewardsCulture)} MH/s" : "—",
+            Energy = _model.FormatEnergy(session.Kwh),
+            Cost = _model.FormatCost(session.Cost),
+            Tariff = session.Rate is decimal rate ? $"{rate.ToString(_model.RewardsCulture)} €/kWh" : "—",
+            Credited = _model.FormatKrx(session.Credited),
+            Paid = _model.FormatKrx(session.Paid),
+            GpuHeading = T(session.Source == RewardSource.Solo ? "HistoryGpuBlocks" : "HistoryGpuShares"),
+            Gpus = session.Gpus.Select(gpu => new
+            {
+                gpu.Name,
+                Counters = $"{gpu.Accepted?.ToString(_model.RewardsCulture) ?? "—"} / {gpu.Rejected?.ToString(_model.RewardsCulture) ?? "—"}",
+                Energy = _model.FormatEnergy(gpu.Kwh)
+            }).ToArray(),
+            PayoutStatus = payoutStatus ?? (payouts.Length == 0 ? T("HistoryNoPayouts") : ""),
+            Payouts = payouts.Select(payout => new
+            {
+                When = When(payout.Entry.At),
+                Amount = _model.FormatKrx(payout.Entry.Krx),
+                Transaction = RewardService.TransactionLink(payout.Entry.TransactionId)
+            }).ToArray()
+        };
+    }
+
+    private static string Source(RewardSource source) =>
+        source switch { RewardSource.Solo => "Solo", RewardSource.Suprnova => "Suprnova", _ => T("HistoryOtherPool") };
+
+    private static string Status(MiningSession session) =>
+        T(session.Interrupted ? "HistoryInterrupted" : session.Ended is null ? "HistoryRunning" : "HistoryEnded");
+
+    private async void SaveRate_Click(object sender, RoutedEventArgs e)
+    {
+        var text = Rate.Text.Trim();
+        decimal? rate = null;
+        if (text.Length != 0)
+        {
+            const NumberStyles style = NumberStyles.AllowDecimalPoint;
+            if (!(decimal.TryParse(text, style, _model.RewardsCulture, out var value)
+                || decimal.TryParse(text, style, CultureInfo.InvariantCulture, out value)) || !SessionHistoryStore.ValidRate(value))
+            {
+                Feedback.Text = T("HistoryInvalidRate");
+                Rate.Focus();
+                return;
+            }
+            rate = value;
+        }
+
+        SaveRate.IsEnabled = false;
+        try
+        {
+            await _model.SetElectricityRateAsync(rate);
+            Rate.Text = rate?.ToString(_model.RewardsCulture) ?? "";
+            Feedback.Text = T(rate.HasValue ? "HistoryRateSaved" : "HistoryRateCleared");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Feedback.Text = ex.Message;
+        }
+        finally { SaveRate.IsEnabled = true; }
+    }
+
+    private async void Export_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            Filter = "CSV (*.csv)|*.csv", FileName = "PMN-Miner-App-sessions.csv", DefaultExt = ".csv"
+        };
+        if (dialog.ShowDialog(this) != true) return;
+        Export.IsEnabled = false;
+        try
+        {
+            await SessionHistoryStore.ExportCsvAsync(dialog.FileName, _model.History);
+            Feedback.Text = T("HistoryExported");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Feedback.Text = ex.Message;
+        }
+        finally { Export.IsEnabled = true; }
+    }
+
+    private async void RefreshPayouts_Click(object sender, RoutedEventArgs e)
+    {
+        if (_refreshing || _model.History.FirstOrDefault(session => session.Id == SelectedId) is not { } selected) return;
+        _refreshing = true;
+        _statusId = selected.Id;
+        _refreshStatus = T("RewardsReading");
+        RefreshView();
+        try
+        {
+            var refreshed = await _model.RefreshHistoryPayoutsAsync(selected);
+            _refreshStatus = T(refreshed ? "HistoryPayoutsUpdated" : "RewardsUnavailable");
+        }
+        catch (OperationCanceledException) { _refreshStatus = null; }
+        finally { _refreshing = false; RefreshView(); }
+    }
+
+    private void OpenTransaction_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: Uri uri }) return;
+        try { Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true }); }
+        catch (System.ComponentModel.Win32Exception ex) { Feedback.Text = ex.Message; }
+    }
+
+    private sealed record SessionRow(Guid Id, string When, string Description);
+}

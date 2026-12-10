@@ -1,0 +1,156 @@
+using System.IO;
+using PmnMinerApp.Models;
+using PmnMinerApp.Services;
+
+namespace PmnMinerApp.ViewModels;
+
+public sealed partial class MainViewModel
+{
+    private readonly SessionHistoryStore _historyStore = new(Path.Combine(SettingsService.Folder, "sessions"));
+    private readonly Dictionary<Guid, MiningSession> _history = [];
+    private readonly HashSet<Guid> _unsavedHistory = [];
+    private Task _historyWrite = Task.CompletedTask;
+    private SessionMeasurement? _sessionMeasurement;
+    private DateTimeOffset _nextHistorySave;
+
+    internal event Action? HistoryChanged;
+    internal MiningSession[] History => _history.Values.OrderByDescending(session => session.Started).ToArray();
+    internal decimal? ElectricityRate { get; private set; }
+
+    public string SessionEnergyText
+    {
+        get
+        {
+            if (_rewardSession is not { } rewardSession || !_history.TryGetValue(rewardSession.Id, out var session)
+                || session.Kwh is not double kwh) return "";
+            return $"{FormatEnergy(kwh)}{(session.Cost is decimal cost ? $"  ·  {FormatCost(cost)}" : "")}";
+        }
+    }
+
+    internal string FormatEnergy(double? kwh) => kwh is double value ? $"{value.ToString("0.000", RewardsCulture)} kWh" : "—";
+    internal string FormatCost(decimal? cost) => cost is decimal value ? $"{value.ToString("0.00", RewardsCulture)} €" : "—";
+    internal static string HistoryText(string key) => T(key);
+
+    private async Task LoadHistoryAsync()
+    {
+        try
+        {
+            foreach (var session in await _historyStore.LoadAsync(HistoryWarning)) _history[session.Id] = session;
+            ElectricityRate = await _historyStore.LoadRateAsync();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+        {
+            HistoryWarning(ex.Message);
+        }
+        HistoryChanged?.Invoke();
+    }
+
+    private void StartHistorySession(RewardSession session)
+    {
+        var gpus = Gpus.Where(gpu => _minerGpuIndexMap.ContainsValue(gpu.Index))
+            .Select(gpu => new SessionGpu(gpu.Index, gpu.DisplayName)).ToArray();
+        _sessionMeasurement = new(gpus);
+        _nextHistorySave = session.Started.AddSeconds(20);
+        UpdateHistory(new(session.Id, session.Source, session.Address, session.Started, session.Started, null, false,
+            null, ElectricityRate, null, null, gpus, [], []), save: true);
+    }
+
+    private void ObserveHistorySample(DateTimeOffset at, IReadOnlyDictionary<int, GpuMetrics>? metrics, double? hashMh)
+    {
+        if (!_miner.IsRunning || _rewardSession is not { Ended: null } rewardSession
+            || !_history.TryGetValue(rewardSession.Id, out var session) || at < session.Started || at <= session.Updated)
+            return;
+
+        _sessionMeasurement?.Observe(at, metrics, hashMh);
+        var checkpoint = at >= _nextHistorySave;
+        if (checkpoint) _nextHistorySave = at.AddSeconds(20);
+        UpdateHistory(CaptureHistory(session, rewardSession, at), save: checkpoint);
+    }
+
+    private MiningSession CaptureHistory(MiningSession session, RewardSession rewards, DateTimeOffset at) => session with
+    {
+        Updated = at,
+        Ended = rewards.Ended,
+        AverageHashrateMh = _sessionMeasurement?.AverageHashrateMh,
+        EscrowClaims = rewards.EscrowClaims.ToArray(),
+        Gpus = session.Gpus.Select(gpu =>
+        {
+            var current = Gpus.FirstOrDefault(device => device.Index == gpu.Index);
+            return gpu with
+            {
+                Kwh = _sessionMeasurement?.Kwh(gpu.Index),
+                Accepted = current?.AcceptedCount ?? gpu.Accepted,
+                Rejected = current?.RejectedCount ?? gpu.Rejected
+            };
+        }).ToArray()
+    };
+
+    private void FinishHistorySession(RewardSession rewards, DateTimeOffset ended, bool interrupted)
+    {
+        if (!_history.TryGetValue(rewards.Id, out var session)) return;
+        UpdateHistory(CaptureHistory(session, rewards, ended) with { Interrupted = interrupted }, save: true);
+        _sessionMeasurement = null;
+    }
+
+    private void SaveHistoryClaim(RewardSession rewards)
+    {
+        if (_history.TryGetValue(rewards.Id, out var session))
+            UpdateHistory(session with { EscrowClaims = rewards.EscrowClaims.ToArray() }, save: true);
+    }
+
+    private void SaveHistoryRewards(RewardSession rewards, RewardSnapshot snapshot)
+    {
+        if (_history.TryGetValue(rewards.Id, out var session)) UpdateHistory(session.WithRewards(snapshot), save: true);
+    }
+
+    internal async Task<bool> RefreshHistoryPayoutsAsync(MiningSession record)
+    {
+        var walletSessions = WalletSessions(record);
+        var start = walletSessions.Min(session => session.Started);
+        var claims = walletSessions.SelectMany(session => session.EscrowClaims).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        var payouts = await _rewardService.ReadWalletPayoutsAsync(record.Source, record.Address, start,
+            DateTimeOffset.UtcNow, claims, _lifetime.Token);
+        if (payouts is null || !_history.TryGetValue(record.Id, out var latest)) return false;
+        UpdateHistory(latest with { Payouts = latest.MergePayouts(payouts) }, save: true);
+        return true;
+    }
+
+    internal MiningSession[] WalletSessions(MiningSession record) => _history.Values.Where(session =>
+        session.Source == record.Source && string.Equals(session.Address, record.Address, StringComparison.OrdinalIgnoreCase)).ToArray();
+
+    internal async Task SetElectricityRateAsync(decimal? rate)
+    {
+        await _historyStore.SaveRateAsync(rate);
+        ElectricityRate = rate;
+        if (_rewardSession is { Ended: null } rewards && _history.TryGetValue(rewards.Id, out var session))
+            UpdateHistory(session with { Rate = rate }, save: true);
+    }
+
+    private void UpdateHistory(MiningSession session, bool save)
+    {
+        _history[session.Id] = session;
+        if (save)
+        {
+            _unsavedHistory.Add(session.Id);
+            if (_historyWrite.IsCompleted) _historyWrite = PersistHistoryAsync();
+        }
+        Raise(nameof(SessionEnergyText));
+        if (save) HistoryChanged?.Invoke();
+    }
+
+    private async Task PersistHistoryAsync()
+    {
+        while (_unsavedHistory.Count > 0)
+        {
+            var ids = _unsavedHistory.ToArray();
+            _unsavedHistory.Clear();
+            foreach (var id in ids)
+            {
+                try { await _historyStore.SaveAsync(_history[id]); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { HistoryWarning(ex.Message); }
+            }
+        }
+    }
+
+    private void HistoryWarning(string message) => AddApplicationLog($"{T("SessionHistory")}: {message}", LogSeverity.Warning);
+}

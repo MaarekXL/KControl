@@ -263,6 +263,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         SetLanguage(_settings.Language);
         if (!string.IsNullOrWhiteSpace(_settingsService.LastLoadWarning))
             AddApplicationLog($"{T("SettingsLoadFailed")}: {_settingsService.LastLoadWarning}", LogSeverity.Warning);
+        await LoadHistoryAsync();
         await LoadConfigAsync();
         SuprnovaMinerPath = string.IsNullOrWhiteSpace(_settings.SuprnovaMinerPath)
             ? FindSuprnovaMinerPath()
@@ -697,6 +698,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
                 IReadOnlyDictionary<int, GpuMetrics>? metrics = null;
                 MinerApiStats? api = null;
                 bool? nodeReachable = null;
+                var minerGeneration = _miner.Generation;
                 try { metrics = await _nvidia.GetAllMetricsAsync(ct); }
                 catch (Exception ex)
                 {
@@ -707,11 +709,12 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
                             _ = logDispatcher.BeginInvoke(() => AddApplicationLog($"NVIDIA: {ex.Message}", LogSeverity.Warning));
                     }
                 }
-                var minerGeneration = _miner.Generation;
-                if (_miner.IsRunning) api = await _statsApi.TryGetAsync(_activeMinerConfig.StatsAddress, _activeMinerConfig.StatsPort, ct);
+                var sampledAt = DateTimeOffset.UtcNow;
+                if (minerGeneration == _miner.Generation && _miner.IsRunning) api = await _statsApi.TryGetAsync(_activeMinerConfig.StatsAddress, _activeMinerConfig.StatsPort, ct);
                 if (IsSoloMode) nodeReachable = await IsNodeReachableAsync(NodeAddress, NodePort, ct);
                 if (Application.Current?.Dispatcher is { HasShutdownStarted: false } dispatcher)
-                    await dispatcher.InvokeAsync(() => ApplyMonitoring(metrics, minerGeneration == _miner.Generation ? api : null, nodeReachable));
+                    await dispatcher.InvokeAsync(() => ApplyMonitoring(metrics, minerGeneration == _miner.Generation ? api : null,
+                        nodeReachable, minerGeneration == _miner.Generation ? sampledAt : null));
             }
         }
         catch (OperationCanceledException) { }
@@ -722,7 +725,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         }
     }
 
-    private void ApplyMonitoring(IReadOnlyDictionary<int, GpuMetrics>? metrics, MinerApiStats? api, bool? nodeReachable)
+    private void ApplyMonitoring(IReadOnlyDictionary<int, GpuMetrics>? metrics, MinerApiStats? api, bool? nodeReachable, DateTimeOffset? sampledAt)
     {
         ObserveRewardStats(api);
         QueueRewardRefresh();
@@ -797,6 +800,8 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             if (_minerStartedAtUtc != DateTime.MinValue)
                 Uptime = FormatUptime(Math.Max(0, (long)(DateTime.UtcNow - _minerStartedAtUtc).TotalSeconds));
         }
+
+        if (sampledAt is DateTimeOffset at) ObserveHistorySample(at, metrics, api is not null || hashMh > 0 ? hashMh : null);
 
         var selected = Gpus.Where(x => x.IsSelected).ToArray();
         var selectedMetrics = metrics?.Values.Where(x => selected.Any(g => g.Index == x.Index)).ToArray() ?? [];
@@ -1153,6 +1158,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         if (!string.IsNullOrWhiteSpace(ServiceStatusText)) ServiceStatusText = "";
         if (string.IsNullOrWhiteSpace(EscrowStatus)) EscrowStatus = T("EscrowWaiting");
         NotifyRewards();
+        Raise(nameof(SessionEnergyText));
     }
 
     private void RefreshNodeSyncText()
@@ -1200,7 +1206,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
     private async Task OnMinerExitedAsync(int code)
     {
-        FinishRewardSession();
+        FinishRewardSession(interrupted: code != 0 && !_minerStopRequested);
         ResetMiningHealth();
         Hashrate = "0.00 MH/s";
         Uptime = "—";
@@ -1314,11 +1320,17 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             catch (TimeoutException) { }
             catch (OperationCanceledException) { }
         }
+        var session = _rewardSession;
+        var needsFinalRewards = session is not null && (session.Ended is null || session.Refreshing);
         try { await _miner.StopAsync(_activeMinerConfig.StopTimeoutSeconds, CancellationToken.None); } catch { }
+        FinishRewardSession(interrupted: _miner.IsRunning);
+        var finalRewards = needsFinalRewards && session is not null ? SaveClosingRewardsAsync(session) : Task.CompletedTask;
         try { await ShutdownManagedKuboAsync(); } catch { }
         try { await RestoreAllPowerLimitsAsync(false); } catch { }
         try { await _node.StopAsync(CancellationToken.None); } catch { }
         try { await SaveSettingsAsync(); } catch { }
+        await finalRewards;
+        await _historyWrite;
         await _miner.DisposeAsync(); await _node.DisposeAsync(); _statsApi.Dispose(); _rewardService.Dispose(); _lifetime.Dispose();
     }
 

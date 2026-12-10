@@ -17,6 +17,12 @@ The portable package includes the .NET runtime. Download the miner and node sepa
 - **Suprnova.** The public pool API supplies round credits and payout transaction IDs. The explorer verifies how much was received, after any transaction fee. Totals cover the payout address across its workers.
 - **Session totals.** Credited and Paid are separate figures. Payouts during a session may settle older rewards. The card refreshes during mining and freezes after the final check. A dash means the source is unavailable. The app uses the configured public payout address for read-only lookups.
 
+## Session history and GPU energy
+
+Open **Session history** to review past sessions and export a CSV. Each session records duration, average hashrate, per-GPU accepted and rejected counts, and the KRX credited and paid during mining when reward data is available. Use **Refresh payments** to check the selected wallet for payouts since the first recorded session. The wallet list and CSV use each payment's on-chain time, including payments received after mining stopped.
+
+The power card and history show GPU energy in kWh using measured power samples. Energy and average hashrate cover sampled intervals, and gaps are skipped. Set an optional electricity rate in €/kWh for the active and future sessions. Session records and the default rate are stored locally in `%LOCALAPPDATA%\PmnMinerApp\sessions`.
+
 ## Build and test
 
 Run these commands from the repository root with the .NET SDK on Windows.

@@ -9,6 +9,7 @@ internal sealed record RewardSnapshot(decimal? Credited, decimal? Paid, IReadOnl
 
 internal sealed class RewardSession(RewardSource source, string address, DateTimeOffset started)
 {
+    internal Guid Id { get; } = Guid.NewGuid();
     internal RewardSource Source { get; } = source;
     internal string Address { get; } = address;
     internal DateTimeOffset Started { get; } = started;

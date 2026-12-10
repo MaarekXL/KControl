@@ -61,15 +61,17 @@ public sealed partial class MainViewModel
     private void StartRewardSession(MinerConnection connection, string address)
     {
         _rewardSession = new(RewardService.SelectSource(connection), address, new DateTimeOffset(_minerStartedAtUtc));
+        StartHistorySession(_rewardSession);
         _rewardSnapshot = null;
         NotifyRewards();
         QueueRewardRefresh();
     }
 
-    private void FinishRewardSession()
+    private void FinishRewardSession(bool interrupted = false)
     {
         if (_rewardSession is not { Ended: null } session) return;
         session.Ended = DateTimeOffset.UtcNow;
+        FinishHistorySession(session, session.Ended.Value, interrupted);
         session.NextRefresh = DateTimeOffset.MinValue;
         NotifyRewards();
         QueueRewardRefresh();
@@ -98,6 +100,7 @@ public sealed partial class MainViewModel
 
         var match = EscrowClaim().Match(line);
         if (!match.Success || !session.EscrowClaims.Add(match.Groups["tx"].Value)) return;
+        SaveHistoryClaim(session);
         session.NextRefresh = DateTimeOffset.MinValue;
         QueueRewardRefresh();
     }
@@ -105,9 +108,9 @@ public sealed partial class MainViewModel
     [GeneratedRegex(@"\btxid=(?<tx>[a-fA-F0-9]{64})\b")]
     private static partial Regex EscrowClaim();
 
-    private void QueueRewardRefresh()
+    private void QueueRewardRefresh(RewardSession? target = null)
     {
-        if (_shutdownStarted || _rewardSession is not { Source: RewardSource.Solo or RewardSource.Suprnova, Refreshing: false } session)
+        if (_shutdownStarted || (target ?? _rewardSession) is not { Source: RewardSource.Solo or RewardSource.Suprnova, Refreshing: false } session)
             return;
         var now = DateTimeOffset.UtcNow;
         if (now < session.NextRefresh) return;
@@ -123,18 +126,32 @@ public sealed partial class MainViewModel
         try
         {
             var snapshot = await _rewardService.ReadAsync(session.Source, session.Address, session.Started, end, claims, ct);
-            if (ReferenceEquals(_rewardSession, session) && !_shutdownStarted) _rewardSnapshot = snapshot;
+            if (!_shutdownStarted)
+            {
+                SaveHistoryRewards(session, snapshot);
+                if (ReferenceEquals(_rewardSession, session)) _rewardSnapshot = snapshot;
+            }
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
         finally
         {
             session.Refreshing = false;
-            if (ReferenceEquals(_rewardSession, session) && !_shutdownStarted)
-            {
-                NotifyRewards();
-                if (session.Ended is not null) QueueRewardRefresh();
-            }
+            if (ReferenceEquals(_rewardSession, session) && !_shutdownStarted) NotifyRewards();
+            if (session.Ended is not null) QueueRewardRefresh(session);
         }
+    }
+
+    private async Task SaveClosingRewardsAsync(RewardSession session)
+    {
+        if (session.Source == RewardSource.Unavailable || session.Ended is not DateTimeOffset ended) return;
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(4));
+        try
+        {
+            var snapshot = await _rewardService.ReadAsync(session.Source, session.Address, session.Started, ended,
+                session.EscrowClaims.ToArray(), timeout.Token);
+            SaveHistoryRewards(session, snapshot);
+        }
+        catch (OperationCanceledException) when (timeout.IsCancellationRequested) { }
     }
 
     private void NotifyRewards()

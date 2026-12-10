@@ -66,6 +66,8 @@ public sealed class GpuDeviceViewModel : ObservableObject
     public string Fan { get => _fan; private set => Set(ref _fan, value); }
     public string Hashrate { get => _hashrate; private set => Set(ref _hashrate, value); }
     public string DetailText => $"{Hashrate}  •  {Temperature}  •  {Power}  •  {(_language == "en" ? "Fan" : "Vent.")} {Fan}";
+    internal long? AcceptedCount => _accepted;
+    internal long? RejectedCount => _rejected;
     public string CounterText => $"A/R {_accepted?.ToString() ?? "—"}/{_rejected?.ToString() ?? "—"}";
 
     public void SetLanguage(string language)

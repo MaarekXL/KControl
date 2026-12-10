@@ -60,6 +60,19 @@ internal sealed class RewardService : IDisposable
         return new(Sum(poolCredits.Result), Sum(poolPayouts.Result), Merge(poolCredits.Result, poolPayouts.Result));
     }
 
+    internal async Task<IReadOnlyList<RewardEntry>?> ReadWalletPayoutsAsync(RewardSource source, string address,
+        DateTimeOffset start, DateTimeOffset end, IReadOnlyCollection<string> claims, CancellationToken ct)
+    {
+        if (source == RewardSource.Suprnova)
+            return await ReadOrUnavailableAsync(() => ReadPoolPayoutsAsync(address, start, end, ct), ct).ConfigureAwait(false);
+        if (source != RewardSource.Solo) return null;
+
+        var blocks = ReadOrUnavailableAsync(() => ReadSoloBlocksAsync(address, start, end, ct), ct);
+        var escrow = ReadOrUnavailableAsync(() => ReadPayoutsAsync(claims, RewardKind.Escrow, address, start, end, ct), ct);
+        await Task.WhenAll(blocks, escrow).ConfigureAwait(false);
+        return blocks.Result is not null && escrow.Result is not null ? Merge(blocks.Result, escrow.Result) : null;
+    }
+
     private async Task<List<RewardEntry>> ReadSoloBlocksAsync(string address, DateTimeOffset start,
         DateTimeOffset end, CancellationToken ct)
     {

@@ -82,6 +82,11 @@ public partial class MainWindow : Window
         _vm.SetLanguage(language);
     }
 
+    private void ShowHistory_Click(object sender, RoutedEventArgs e)
+    {
+        new HistoryWindow(_vm) { Owner = this }.ShowDialog();
+    }
+
     private void ShowRewards_Click(object sender, RoutedEventArgs e)
     {
         new RewardsWindow(_vm) { Owner = this }.ShowDialog();

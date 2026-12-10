@@ -28,6 +28,7 @@
                     </StackPanel>
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="{DynamicResource SessionHistory}" Click="ShowHistory_Click" Margin="0,0,12,0"/>
                     <Border Background="{StaticResource Input}" BorderBrush="{StaticResource Line}" BorderThickness="1"
                             CornerRadius="15" MinWidth="116" Padding="12,6">
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
@@ -125,14 +126,26 @@
                 </Grid>
             </Border>
             <UniformGrid Grid.Row="2" Columns="4">
-                <Border Style="{StaticResource Card}" Margin="0,0,7,0" Padding="12,8">
-                    <StackPanel Orientation="Horizontal">
-                        <Border Style="{StaticResource IconTile}"><Path Data="{StaticResource BoltIcon}" Style="{StaticResource PanelIcon}"/></Border>
+                <Border Style="{StaticResource Card}" Margin="0,0,7,0" Padding="12,5">
+                    <DockPanel>
+                        <Border DockPanel.Dock="Left" Style="{StaticResource IconTile}"><Path Data="{StaticResource BoltIcon}" Style="{StaticResource PanelIcon}"/></Border>
                         <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
                             <TextBlock Text="{DynamicResource Power}" Style="{StaticResource Caption}"/>
                             <TextBlock Text="{Binding Power}" Style="{StaticResource MetricValue}"/>
+                            <TextBlock Text="{Binding SessionEnergyText}" FontSize="10" TextTrimming="CharacterEllipsis"
+                                       ToolTip="{DynamicResource HistoryEnergyNote}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding SessionEnergyText}" Value="">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
                         </StackPanel>
-                    </StackPanel>
+                    </DockPanel>
                 </Border>
                 <Border Style="{StaticResource Card}" Margin="3,0,5,0" Padding="12,8">
                     <StackPanel Orientation="Horizontal">
@@ -418,7 +431,7 @@
         <Border Grid.Row="2" Background="#0A1126" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0">
             <DockPanel Margin="24,0" LastChildFill="False">
                 <TextBlock DockPanel.Dock="Left" Text="{DynamicResource CommunityFrontend}" Style="{StaticResource Caption}" VerticalAlignment="Center"/>
-                <TextBlock DockPanel.Dock="Right" Text="v0.9.3  ·  Keryx H18" Style="{StaticResource Caption}" FontFamily="{StaticResource BodyFont}" VerticalAlignment="Center"/>
+                <TextBlock DockPanel.Dock="Right" Text="v0.9.4  ·  Keryx H18" Style="{StaticResource Caption}" FontFamily="{StaticResource BodyFont}" VerticalAlignment="Center"/>
             </DockPanel>
         </Border>
     </Grid>

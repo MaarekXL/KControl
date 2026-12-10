@@ -9,6 +9,8 @@ void Check(bool condition, string name)
     if (!condition) failures.Add(name);
 }
 
+await SessionHistoryTests.RunAsync(Check);
+
 var start = new DateTime(2026, 9, 2, 8, 0, 0, DateTimeKind.Utc);
 var tracker = new NodeSyncTracker();
 tracker.Reset(start);

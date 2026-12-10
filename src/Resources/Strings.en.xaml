@@ -158,4 +158,29 @@
  <sys:String x:Key="RewardsType" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Event</sys:String>
  <sys:String x:Key="RewardsAmount" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Amount</sys:String>
  <sys:String x:Key="GpuCounterHint" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Accepted / rejected by GPU</sys:String>
+ <sys:String x:Key="SessionHistory" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Session history</sys:String>
+ <sys:String x:Key="HistoryExport" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Export CSV</sys:String>
+ <sys:String x:Key="HistoryEmptySessions" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Start mining to record your first session.</sys:String>
+ <sys:String x:Key="HistoryDuration" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Duration</sys:String>
+ <sys:String x:Key="HistoryHashrate" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Average hashrate</sys:String>
+ <sys:String x:Key="HistoryEnergy" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">GPU energy</sys:String>
+ <sys:String x:Key="HistoryCost" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Estimated cost</sys:String>
+ <sys:String x:Key="HistoryRate" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Electricity (€/kWh)</sys:String>
+ <sys:String x:Key="HistoryApplyRate" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Save rate</sys:String>
+ <sys:String x:Key="HistoryInvalidRate" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Enter a rate from 0 to 1,000 or leave the field blank.</sys:String>
+ <sys:String x:Key="HistoryRateSaved" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Rate saved for active and future sessions.</sys:String>
+ <sys:String x:Key="HistoryRateCleared" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Rate removed from active and future sessions.</sys:String>
+ <sys:String x:Key="HistoryExported" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">CSV saved.</sys:String>
+ <sys:String x:Key="HistoryGpuBlocks" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">GPUs · Blocks accepted / rejected</sys:String>
+ <sys:String x:Key="HistoryGpuShares" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">GPUs · Shares accepted / rejected</sys:String>
+ <sys:String x:Key="HistoryEnergyNote" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Energy covers GPU power between valid readings. Gaps in telemetry are skipped.</sys:String>
+ <sys:String x:Key="HistoryRefresh" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Refresh payments</sys:String>
+ <sys:String x:Key="HistoryWalletPayouts" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Wallet payments</sys:String>
+ <sys:String x:Key="HistoryPayoutNote" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Payments for this wallet are listed by on-chain date, including those received after mining stopped.</sys:String>
+ <sys:String x:Key="HistoryNoPayouts" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">No payments recorded for this wallet.</sys:String>
+ <sys:String x:Key="HistoryPayoutsUpdated" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Payment history updated.</sys:String>
+ <sys:String x:Key="HistoryRunning" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Running</sys:String>
+ <sys:String x:Key="HistoryEnded" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Ended</sys:String>
+ <sys:String x:Key="HistoryInterrupted" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Interrupted</sys:String>
+ <sys:String x:Key="HistoryOtherPool" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Custom pool</sys:String>
 </ResourceDictionary>
