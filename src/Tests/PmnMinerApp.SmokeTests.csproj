@@ -8,6 +8,17 @@
     <AssemblyName>PmnMinerApp.SmokeTests</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Google.Protobuf" Version="3.34.1" />
+    <PackageReference Include="Grpc.Net.Client" Version="2.85.0" />
+    <PackageReference Include="Grpc.AspNetCore.Server" Version="2.85.0" />
+    <PackageReference Include="Grpc.Tools" Version="2.85.0" PrivateAssets="all" />
+    <Protobuf Include="..\Protocols\NodeSync.proto" GrpcServices="Both" />
+    <Compile Include="ActivityLogTests.cs" />
+    <Compile Include="..\Models\LogEntry.cs" Link="Source\LogEntry.cs" />
+    <Compile Include="..\Infrastructure\ObservableObject.cs" Link="Source\ObservableObject.cs" />
+    <Compile Include="..\Services\ActivityLogJournal.cs" Link="Source\ActivityLogJournal.cs" />
+    <Compile Include="..\Services\NodeSyncService.cs" Link="Source\NodeSyncService.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="RewardsTests.cs" />
     <Compile Include="SessionHistoryTests.cs" />

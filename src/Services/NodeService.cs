@@ -11,7 +11,8 @@ public sealed class NodeService : IAsyncDisposable
     private readonly SemaphoreSlim _gate = new(1, 1);
     private long _generation;
     public bool IsOwnedRunning => _process is { HasExited: false };
-    public event Action<string>? LineReceived;
+    internal long Generation => Volatile.Read(ref _generation);
+    public event Action<string, LogStream, long>? LineReceived;
     public event Action<int>? Exited;
 
     public async Task StartAsync(NodeConfig config, string address, int port, CancellationToken ct = default)
@@ -43,8 +44,8 @@ public sealed class NodeService : IAsyncDisposable
             psi.ArgumentList.Add("--yes");
             var generation = ++_generation;
             var process = new Process { StartInfo = psi, EnableRaisingEvents = true };
-            process.OutputDataReceived += (_, e) => OnOutput(process, generation, e.Data);
-            process.ErrorDataReceived += (_, e) => OnOutput(process, generation, e.Data);
+            process.OutputDataReceived += (_, e) => OnOutput(process, generation, e.Data, LogStream.Stdout);
+            process.ErrorDataReceived += (_, e) => OnOutput(process, generation, e.Data, LogStream.Stderr);
             process.Exited += (_, _) => OnExited(process, generation);
             _process = process;
             try
@@ -79,10 +80,10 @@ public sealed class NodeService : IAsyncDisposable
         finally { _gate.Release(); }
     }
 
-    private void OnOutput(Process process, long generation, string? line)
+    private void OnOutput(Process process, long generation, string? line, LogStream stream)
     {
-        if (!ReferenceEquals(_process, process) || generation != _generation || string.IsNullOrWhiteSpace(line)) return;
-        LineReceived?.Invoke("[NODE] " + line);
+        if (!ReferenceEquals(_process, process) || generation != _generation || line is null) return;
+        LineReceived?.Invoke(line, stream, generation);
     }
 
     private void OnExited(Process process, long generation)

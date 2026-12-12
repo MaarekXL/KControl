@@ -29,9 +29,6 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     private readonly MiningHealthMonitor _miningHealth = new();
     private readonly CancellationTokenSource _lifetime = new();
     private Task? _monitorTask;
-    private readonly object _pendingLogGate = new();
-    private readonly Queue<(string Line, bool IsMiner, long Generation)> _pendingLogs = new();
-    private readonly Queue<LogEntry> _pausedLogEntries = new();
     private readonly Dictionary<string, PowerChange> _powerChanges = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<int, int> _minerGpuIndexMap = [];
     private readonly HashSet<string> _pausedBlockers = new(StringComparer.OrdinalIgnoreCase);
@@ -40,17 +37,13 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     private MinerConfig _activeMinerConfig = new();
     private MinerBackend _activeMinerBackend = MinerBackend.Reference;
     private UserSettings _settings = new();
-    private bool _logDrainScheduled, _logPaused, _logPausedForError, _shutdownStarted, _minerStopRequested, _nodeStopRequested, _nodeReachable, _shutdownManagedKubo;
+    private bool _logPaused, _logPausedForError, _shutdownStarted, _minerStopRequested, _nodeStopRequested, _nodeReachable, _shutdownManagedKubo;
     private bool _zeroHashrateWarning, _temperatureWarning;
-    private int _droppedLogCount, _newLogCount, _lastDisplayedSyncPercent = -1, _lastDisplayedModelPercent = -1, _nodeStabilitySecondsRemaining;
-    private string _lastNodeLine = "", _lastMinerLine = "", _language = "fr", _wallet = "", _nodeAddress = "127.0.0.1", _poolAddress = "", _suprnovaMinerPath = "", _suprnovaWorker = "rig01", _suprnovaPoolAddress = "stratum+tcp://krx.suprnova.cc:4404", _status = "", _statusKey = "StatusInitializing", _statusForeground = "#8CF8FB", _statusDot = "#22E5EA";
-    private DateTime _lastNodeLineAt = DateTime.MinValue, _lastMinerLineAt = DateTime.MinValue, _lastMonitoringError = DateTime.MinValue;
-    private DateTime _lastRelayWarningAt = DateTime.MinValue;
-    private int _relayWarningCount;
+    private int _newLogCount;
+    private string _language = "fr", _wallet = "", _nodeAddress = "127.0.0.1", _poolAddress = "", _suprnovaMinerPath = "", _suprnovaWorker = "rig01", _suprnovaPoolAddress = "stratum+tcp://krx.suprnova.cc:4404", _status = "", _statusKey = "StatusInitializing", _statusForeground = "#8CF8FB", _statusDot = "#22E5EA";
+    private DateTime _lastMonitoringError = DateTime.MinValue;
     private int _nodePort = 22110;
     private long _accepted, _rejected;
-    private int? _nodeSyncPercent;
-    private bool _nodeSyncKnown;
     private string _hashrate = "0.00 MH/s", _power = "— W", _temperature = "— °C", _utilization = "— %", _memory = "—", _efficiency = "— MH/W", _uptime = "—", _nodeSyncText = "", _modelStatusText = "", _serviceStatusText = "";
     private double _modelProgress;
     private bool _modelProgressVisible;
@@ -66,7 +59,6 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     public ObservableCollection<TierOptionViewModel> TierOptions { get; } = [];
     public ObservableCollection<MiningModeOptionViewModel> MiningModeOptions { get; } = [];
     public ObservableCollection<MinerOptionViewModel> MinerOptions { get; } = [];
-    public ObservableCollection<LogEntry> Logs { get; } = [];
 
     public event Action<MiningHealthAlert>? MiningHealthAlertRaised;
 
@@ -90,8 +82,8 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         ? T("SuprnovaMinerReady")
         : T("SuprnovaMinerMissing");
     public string SuprnovaMinerStatusForeground => SuprnovaExecutableExists() ? "#8CF8FB" : "#F2C66D";
-    public string NodeAddress { get => _nodeAddress; set { if (Set(ref _nodeAddress, value)) ResetExternalNodeSyncState(); RefreshCommands(); } }
-    public int NodePort { get => _nodePort; set { if (Set(ref _nodePort, value)) ResetExternalNodeSyncState(); RefreshCommands(); } }
+    public string NodeAddress { get => _nodeAddress; set { if (Set(ref _nodeAddress, value)) ResetNodeSync(); RefreshCommands(); } }
+    public int NodePort { get => _nodePort; set { if (Set(ref _nodePort, value)) ResetNodeSync(); RefreshCommands(); } }
     public string Status { get => _status; private set => Set(ref _status, value); }
     public string StatusForeground { get => _statusForeground; private set => Set(ref _statusForeground, value); }
     public string StatusDot { get => _statusDot; private set => Set(ref _statusDot, value); }
@@ -108,21 +100,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     public string NodeSyncText { get => _nodeSyncText; private set => Set(ref _nodeSyncText, value); }
     public string StartHint => !IsMinerRunning && MinerStartBlocker() is { } key ? T(key) : "";
 
-    public string StartButtonText => NodeStabilitySecondsRemaining > 0 && IsSoloMode
-        ? string.Format(T("StartMinerCountdown"), NodeStabilitySecondsRemaining)
-        : T("StartMiner");
-    public int NodeStabilitySecondsRemaining
-    {
-        get => _nodeStabilitySecondsRemaining;
-        private set
-        {
-            if (!Set(ref _nodeStabilitySecondsRemaining, value)) return;
-            Raise(nameof(StartButtonText));
-            RefreshNodeSyncText();
-        }
-    }
-    public int? NodeSyncPercent { get => _nodeSyncPercent; private set { Set(ref _nodeSyncPercent, value); RefreshNodeSyncText(); RefreshCommands(); } }
-    public bool NodeSyncKnown { get => _nodeSyncKnown; private set { Set(ref _nodeSyncKnown, value); RefreshNodeSyncText(); RefreshCommands(); } }
+    public string StartButtonText => T("StartMiner");
     public string ModelStatusText { get => _modelStatusText; private set => Set(ref _modelStatusText, value); }
     public string ServiceStatusText { get => _serviceStatusText; private set => Set(ref _serviceStatusText, value); }
     public double ModelProgress { get => _modelProgress; private set => Set(ref _modelProgress, value); }
@@ -143,7 +121,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
                 return TrayIconState.Error;
             if (_zeroHashrateWarning || _temperatureWarning
                 || _statusKey is "StatusDetecting" or "StatusMiningStarting" or "StatusStartingNode"
-                    or "StatusStopping" or "StatusNodeSyncRequired" or "StatusNodeSynchronizing" or "StatusNodeStabilizing")
+                    or "StatusStopping" or "StatusNodeSyncRequired" or "StatusNodeSynchronizing" or "StatusNodeFinalizing")
                 return TrayIconState.Warning;
             return IsMinerRunning ? TrayIconState.Mining : TrayIconState.Stopped;
         }
@@ -173,7 +151,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         {
             if (!Set(ref _selectedMiningMode, value)) return;
             Raise(nameof(IsSoloMode)); Raise(nameof(IsPoolMode)); Raise(nameof(IsStandardPoolMode)); Raise(nameof(NodeControlsEnabled)); Raise(nameof(StartButtonText));
-            RefreshNodeSyncText(); RefreshCommands();
+            ResetNodeSync();
             if (!_miner.IsRunning) SetStatus("StatusReady");
         }
     }
@@ -233,8 +211,8 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         SaveEscrowCertCommand = new(SaveEscrowCertificateAsync);
         foreach (var command in new[] { StartCommand, StopCommand, StartNodeCommand, StopNodeCommand, ApplyPowerCommand, RefreshCommand, ResumeLogCommand, CopyEscrowKeyCommand, PasteEscrowCertCommand, SaveEscrowCertCommand })
             command.Failed += ex => AddApplicationLog(ex.Message, LogSeverity.Warning);
-        _miner.LineReceived += (line, generation) => QueueExternalLog(line, true, generation);
-        _node.LineReceived += line => QueueExternalLog(line, false);
+        _miner.LineReceived += (line, stream, generation) => QueueExternalLog(line, LogSource.Miner, stream, generation);
+        _node.LineReceived += (line, stream, generation) => QueueExternalLog(line, LogSource.Node, stream, generation);
         _miner.Exited += code =>
         {
             if (Application.Current?.Dispatcher is { HasShutdownStarted: false } dispatcher)
@@ -250,6 +228,8 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     public async Task InitializeAsync()
     {
         _settings = await _settingsService.LoadAsync(_lifetime.Token);
+        LogMode = Enum.TryParse<ActivityLogMode>(_settings.LogMode, ignoreCase: true, out var mode) && Enum.IsDefined(mode)
+            ? mode : ActivityLogMode.Pruned;
         _settings.Gpus ??= new Dictionary<string, GpuPreference>(StringComparer.OrdinalIgnoreCase);
         _settings.Gpus = new Dictionary<string, GpuPreference>(_settings.Gpus, StringComparer.OrdinalIgnoreCase);
         Wallet = _settings.Wallet;
@@ -328,9 +308,8 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             Raise(nameof(SelectedGpuCount));
             if (Gpus.Count > 0) AddApplicationLog(string.Format(T("LogDetectedGpuCount"), Gpus.Count));
             SelectedPowerGpu = Gpus.FirstOrDefault(x => x.Uuid == selectedPowerUuid) ?? Gpus.FirstOrDefault(x => x.IsSelected) ?? Gpus.FirstOrDefault();
-            _nodeReachable = IsSoloMode && await IsNodeReachableAsync(NodeAddress, NodePort, _lifetime.Token);
-            SetStatus(Gpus.Count == 0 ? "StatusNoGpu" : _nodeReachable ? "StatusNodeOnline" : "StatusReady");
-            if (!_nodeReachable && IsSoloMode) { NodeSyncKnown = false; NodeSyncPercent = null; NodeStabilitySecondsRemaining = 0; }
+            SetStatus(Gpus.Count == 0 ? "StatusNoGpu" : "StatusReady");
+            if (IsSoloMode) await CheckNodeSyncAsync(_lifetime.Token);
         }
         catch (Exception ex)
         {
@@ -362,8 +341,8 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         if (IsSuprnovaMiner && !IsValidWorker(SuprnovaWorker)) return "LogInvalidSuprnovaWorker";
         if (IsPoolMode) return TryParsePoolEndpoint(ActivePoolAddress, out _, out _) ? null : "LogInvalidPool";
 
-        return !string.IsNullOrWhiteSpace(NodeAddress) && _node.IsOwnedRunning && NodeSyncKnown && NodeSyncPercent is >= 100
-            ? null : "LogNodeSyncRequired";
+        if (NodeReady) return null;
+        return _nodeSyncDisplay.State == NodeSyncState.Unreachable ? "NodeRpcUnavailable" : "LogNodeSyncRequired";
     }
 
     private static bool IsValidWallet(string? value) => Regex.IsMatch(value?.Trim() ?? "",
@@ -453,16 +432,10 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             }
             else
             {
-                if (!_node.IsOwnedRunning || !NodeSyncKnown || NodeSyncPercent is not >= 100)
+                if (!await CheckNodeSyncAsync(_lifetime.Token))
                 {
-                    SetStatus("StatusNodeSyncRequired");
-                    AddApplicationLog(T("LogNodeSyncRequired"), LogSeverity.Warning);
-                    return;
-                }
-                if (!await IsNodeReachableAsync(NodeAddress.Trim(), NodePort, _lifetime.Token))
-                {
-                    SetStatus("StatusNodeUnavailable");
-                    AddApplicationLog(string.Format(T("LogNodeMissing"), NodeAddress, NodePort), LogSeverity.Warning);
+                    SetStatus(_nodeReachable ? "StatusNodeSyncRequired" : "StatusNodeUnavailable");
+                    AddApplicationLog(T(_nodeReachable ? "LogNodeSyncRequired" : "NodeRpcUnavailable"), LogSeverity.Warning);
                     return;
                 }
                 try
@@ -478,6 +451,13 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
                     AddApplicationLog($"IPFS: {ex.Message}", LogSeverity.Error, "ipfs");
                     return;
                 }
+                if (!await CheckNodeSyncAsync(_lifetime.Token))
+                {
+                    SetStatus(_nodeReachable ? "StatusNodeSyncRequired" : "StatusNodeUnavailable");
+                    AddApplicationLog(T(_nodeReachable ? "LogNodeSyncRequired" : "NodeRpcUnavailable"), LogSeverity.Warning);
+                    await ShutdownManagedKuboAsync();
+                    return;
+                }
                 connection = MinerConnection.Solo(NodeAddress.Trim(), NodePort);
             }
             var requestedConfig = RequestedMinerConfig;
@@ -491,7 +471,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             HashrateSamples = [];
             ResetMiningHealth();
             foreach (var gpu in Gpus) gpu.ResetMinerStats(true);
-            ModelProgress = 0; ModelProgressVisible = false; ModelStatusText = ""; _lastDisplayedModelPercent = -1;
+            ModelProgress = 0; ModelProgressVisible = false; ModelStatusText = "";
             _pausedBlockers.Clear(); _activeBlockers.Clear();
             var launch = Gpus.OrderBy(gpu => gpu.Index).Select(gpu =>
             {
@@ -602,14 +582,13 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
                 AddApplicationLog(T("LogNodeAlreadyRunning"), LogSeverity.Warning);
                 return;
             }
-            SetStatus("StatusStartingNode"); NodeSyncKnown = false; NodeSyncPercent = null; NodeStabilitySecondsRemaining = 0;
-            _nodeSyncTracker.Reset(DateTime.UtcNow);
+            SetStatus("StatusStartingNode");
+            ResetNodeSync();
             _nodeStopRequested = false;
             await _node.StartAsync(_config.Node, NodeAddress.Trim(), NodePort, _lifetime.Token);
             AddApplicationLog(T("LogNodeStarted"));
             await Task.Delay(1200, _lifetime.Token);
-            _nodeReachable = await IsNodeReachableAsync(NodeAddress, NodePort, _lifetime.Token);
-            SetStatus(_nodeReachable ? "StatusNodeOnline" : "StatusStartingNode");
+            await CheckNodeSyncAsync(_lifetime.Token);
         }
         catch (FileNotFoundException) { SetStatus("StatusNodeUnavailable"); AddApplicationLog(T("LogNodeMissingExe"), LogSeverity.Warning); }
         catch (Exception ex) { SetStatus("StatusStartFailed"); AddApplicationLog(ex.Message, LogSeverity.Warning); }
@@ -622,9 +601,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         {
             _nodeStopRequested = true;
             await _node.StopAsync(_lifetime.Token);
-            _nodeReachable = false;
-            _nodeSyncTracker.Reset(DateTime.UtcNow);
-            NodeSyncKnown = false; NodeSyncPercent = null; NodeStabilitySecondsRemaining = 0;
+            ResetNodeSync();
             SetStatus("StatusNodeUnavailable");
             AddApplicationLog(T("LogNodeStopped"));
         }
@@ -697,7 +674,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             {
                 IReadOnlyDictionary<int, GpuMetrics>? metrics = null;
                 MinerApiStats? api = null;
-                bool? nodeReachable = null;
+                var nodeCheck = CheckNodeSyncAsync(ct);
                 var minerGeneration = _miner.Generation;
                 try { metrics = await _nvidia.GetAllMetricsAsync(ct); }
                 catch (Exception ex)
@@ -711,10 +688,10 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
                 }
                 var sampledAt = DateTimeOffset.UtcNow;
                 if (minerGeneration == _miner.Generation && _miner.IsRunning) api = await _statsApi.TryGetAsync(_activeMinerConfig.StatsAddress, _activeMinerConfig.StatsPort, ct);
-                if (IsSoloMode) nodeReachable = await IsNodeReachableAsync(NodeAddress, NodePort, ct);
                 if (Application.Current?.Dispatcher is { HasShutdownStarted: false } dispatcher)
                     await dispatcher.InvokeAsync(() => ApplyMonitoring(metrics, minerGeneration == _miner.Generation ? api : null,
-                        nodeReachable, minerGeneration == _miner.Generation ? sampledAt : null));
+                        minerGeneration == _miner.Generation ? sampledAt : null));
+                await nodeCheck;
             }
         }
         catch (OperationCanceledException) { }
@@ -725,27 +702,10 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         }
     }
 
-    private void ApplyMonitoring(IReadOnlyDictionary<int, GpuMetrics>? metrics, MinerApiStats? api, bool? nodeReachable, DateTimeOffset? sampledAt)
+    private void ApplyMonitoring(IReadOnlyDictionary<int, GpuMetrics>? metrics, MinerApiStats? api, DateTimeOffset? sampledAt)
     {
         ObserveRewardStats(api);
         QueueRewardRefresh();
-        if (nodeReachable is bool reachable)
-        {
-            var reachabilityChanged = _nodeReachable != reachable;
-            _nodeReachable = reachable;
-            if (!reachable && !_node.IsOwnedRunning)
-            {
-                NodeSyncKnown = false;
-                NodeSyncPercent = null;
-                NodeStabilitySecondsRemaining = 0;
-            }
-            else if (_node.IsOwnedRunning)
-            {
-                ApplyNodeSyncSnapshot(_nodeSyncTracker.Tick(DateTime.UtcNow));
-            }
-            if (reachabilityChanged) RefreshCommands();
-        }
-
         if (metrics is not null)
             foreach (var gpu in Gpus)
                 if (metrics.TryGetValue(gpu.Index, out var value)) gpu.ApplyNvidiaMetrics(value);
@@ -758,11 +718,6 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             Rejected = IsPoolMode ? api.Shares?.Rejected ?? _fallbackStats.Rejected : api.RejectedBlocks;
             var elapsedSeconds = _minerStartedAtUtc == DateTime.MinValue ? 0 : Math.Max(0, (long)(DateTime.UtcNow - _minerStartedAtUtc).TotalSeconds);
             Uptime = FormatUptime(api.UptimeSeconds > 0 ? api.UptimeSeconds : elapsedSeconds);
-            if (IsSoloMode)
-            {
-                NodeSyncKnown = true;
-                NodeSyncPercent = api.Synced ? 100 : NodeSyncPercent is < 100 ? NodeSyncPercent : 99;
-            }
             ServiceStatusText = api.OpoiChallengeActive || api.InferencePausedAll
                 ? T("OpoiInferenceActive")
                 : string.IsNullOrWhiteSpace(api.ServiceStatus) || api.ServiceStatus.Equals("clear", StringComparison.OrdinalIgnoreCase)
@@ -897,163 +852,17 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         catch (Exception ex) { EscrowStatus = ex.Message; }
     }
 
-    private void QueueExternalLog(string line, bool isMiner, long generation = 0)
-    {
-        var schedule = false;
-        lock (_pendingLogGate)
-        {
-            if (!isMiner && line == _lastNodeLine && DateTime.UtcNow - _lastNodeLineAt < TimeSpan.FromSeconds(1)) return;
-            if (!isMiner) { _lastNodeLine = line; _lastNodeLineAt = DateTime.UtcNow; }
-            if (isMiner && !IsPoolShareLine(line) && line == _lastMinerLine && DateTime.UtcNow - _lastMinerLineAt < TimeSpan.FromSeconds(1)) return;
-            if (isMiner) { _lastMinerLine = line; _lastMinerLineAt = DateTime.UtcNow; }
-            if (_pendingLogs.Count >= 2_000) { _pendingLogs.Dequeue(); _droppedLogCount++; }
-            _pendingLogs.Enqueue((line, isMiner, generation));
-            if (!_logDrainScheduled) { _logDrainScheduled = true; schedule = true; }
-        }
-        if (schedule && Application.Current?.Dispatcher is { HasShutdownStarted: false } dispatcher)
-            dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(DrainPendingLogs));
-    }
-
-    private void DrainPendingLogs()
-    {
-        var batch = new List<(string Line, bool IsMiner, long Generation)>(250);
-        var dropped = 0; var more = false;
-        lock (_pendingLogGate)
-        {
-            while (batch.Count < 250 && _pendingLogs.Count > 0) batch.Add(_pendingLogs.Dequeue());
-            dropped = _droppedLogCount; _droppedLogCount = 0;
-            more = _pendingLogs.Count > 0;
-            if (!more) _logDrainScheduled = false;
-        }
-        foreach (var item in batch) AddLogCore(item.Line, item.IsMiner, item.Generation);
-        if (dropped > 0) AddApplicationLog(string.Format(T("LogLinesSkipped"), dropped), LogSeverity.Warning);
-        if (more && Application.Current?.Dispatcher is { HasShutdownStarted: false } dispatcher)
-            dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(DrainPendingLogs));
-    }
-
-    private void AddApplicationLog(string line, LogSeverity severity = LogSeverity.Info, string? blocker = null) => AddLogEntry(line, severity, blocker);
-
-    private void AddLogCore(string line, bool isMiner, long generation)
-    {
-        if (isMiner && generation != _miner.Generation)
-        {
-            AddApplicationLog(line);
-            return;
-        }
-
-        if (IsSoloMode) CaptureEscrowKey(line);
-        var syncProgressChanged = !isMiner && ParseNodeProgress(line);
-        var modelProgressChanged = false;
-        var poolStatsChanged = false;
-        if (isMiner)
-        {
-            ObserveEscrowClaim(line);
-            if (IsPoolMode && MinerLogParser.TryParseDeviceShares(line, out var gpu, out var accepted, out var rejected))
-                FindMinerGpu(gpu)?.ApplyShareCounters(accepted, rejected);
-            var previous = _fallbackStats;
-            _fallbackStats = _logParser.Parse(line, _fallbackStats, IsPoolMode);
-            poolStatsChanged = previous.Accepted != _fallbackStats.Accepted || previous.Rejected != _fallbackStats.Rejected;
-            if (IsPoolMode && poolStatsChanged)
-            {
-                Accepted = _fallbackStats.Accepted;
-                Rejected = _fallbackStats.Rejected;
-                if (_activeMinerBackend == MinerBackend.Reference && _minerGpuIndexMap.Count == 1)
-                    FindMinerGpu(0)?.ApplyShareCounters(Accepted, Rejected);
-            }
-            if (_miner.IsRunning && _fallbackStats.HashrateMh > 0)
-            {
-                if (Hashrate == "0.00 MH/s") Hashrate = $"{_fallbackStats.HashrateMh:0.00} MH/s";
-                if (_statusKey == "StatusMiningStarting") SetStatus("StatusMining");
-                if (_activeMinerBackend == MinerBackend.Suprnova && ServiceStatusText == T("SuprnovaPreparingModels")) ServiceStatusText = "";
-            }
-            modelProgressChanged = ParseModelProgress(line);
-        }
-        var blocker = IsSoloMode ? DetectBlocker(line) : null;
-        var severity = blocker is not null ? LogSeverity.Error : IsNonBlockingProblem(line) ? LogSeverity.Warning : LogSeverity.Info;
-        if (ShouldSuppressRoutineLine(line, isMiner, severity, syncProgressChanged, modelProgressChanged, poolStatsChanged)) return;
-        if (severity == LogSeverity.Warning && IsRepeatedRelayWarning(line))
-        {
-            var summarized = SummarizeRelayWarning(line);
-            if (summarized is null) return;
-            line = summarized;
-        }
-        AddLogEntry(line, severity, blocker);
-    }
-
-    private void AddLogEntry(string line, LogSeverity severity, string? blocker)
-    {
-        if (blocker is not null)
-        {
-            _activeBlockers.Add(blocker);
-            UpdateBlockingStatus();
-        }
-
-        var entry = new LogEntry(DateTime.Now, line, severity);
-        if (IsLogPaused)
-        {
-            if (_pausedLogEntries.Count >= 1_000) _pausedLogEntries.Dequeue();
-            _pausedLogEntries.Enqueue(entry);
-            NewLogCount = _pausedLogEntries.Count;
-            if (blocker is not null && _pausedBlockers.Add(blocker)) PauseLog(true);
-            return;
-        }
-
-        AppendVisibleLog(entry);
-        if (blocker is not null && _pausedBlockers.Add(blocker)) PauseLog(true);
-    }
-
-    private void AppendVisibleLog(LogEntry entry)
-    {
-        Logs.Add(entry);
-        while (Logs.Count > 500) Logs.RemoveAt(0);
-    }
-
-    private static bool IsNonBlockingProblem(string line) => Regex.IsMatch(line, @"(?i)(?:\[WARN\]|\bWARN\b|\bWARNING\b|\[ERROR\]|\bERROR\b|cannot start)");
-
-    private static bool ShouldSuppressRoutineLine(string line, bool isMiner, LogSeverity severity, bool syncProgressChanged, bool modelProgressChanged, bool poolStatsChanged)
-    {
-        if (severity != LogSeverity.Info) return false;
-        if (isMiner)
-        {
-            if (Regex.IsMatch(line, @"(?i)\b(?:Current hashrate is|Device #\d+ .*?hash(?:rate)?)\b")) return true;
-            if (Regex.IsMatch(line, @"(?i)\d+(?:[.,]\d+)?/\d+(?:[.,]\d+)?\s*(?:MB|GB)\s*\(\d{1,3}%\)")) return !modelProgressChanged;
-            if (line.Contains("Shares:", StringComparison.OrdinalIgnoreCase) && line.Contains("Pending:", StringComparison.OrdinalIgnoreCase)) return !poolStatsChanged;
-            return false;
-        }
-        if (line.Contains("IBD:", StringComparison.OrdinalIgnoreCase)) return !syncProgressChanged;
-        return Regex.IsMatch(line, @"(?i)\b(?:Accepted (?:\d+ blocks?|block [0-9a-f]{64})|Orphaned \d+ blocks?|Unorphaned (?:\d+ )?blocks?|Processed \d+ blocks?|Received \d+ UTXO set chunks so far|Virtual-index cache|Tx throughput stats|P2P health|Connection manager|Registering p2p flows|P2P Connected|Querying DNS seeder|Retrieved \d+ addresses)\b");
-    }
-
-    private static bool IsRepeatedRelayWarning(string line) =>
-        line.Contains("HandleRelayBlockRequests flow error", StringComparison.OrdinalIgnoreCase)
-        || line.Contains("HandleRelayInvsFlow flow error", StringComparison.OrdinalIgnoreCase);
-
-    private string? SummarizeRelayWarning(string line)
-    {
-        var now = DateTime.UtcNow;
-        _relayWarningCount++;
-        if (_relayWarningCount == 1)
-        {
-            _lastRelayWarningAt = now;
-            return line;
-        }
-        if (now - _lastRelayWarningAt < TimeSpan.FromSeconds(30)) return null;
-        var count = _relayWarningCount;
-        _relayWarningCount = 0;
-        _lastRelayWarningAt = now;
-        return string.Format(T("LogRepeatedRelayWarning"), count);
-    }
-
     private GpuDeviceViewModel? FindMinerGpu(int logicalIndex) =>
         _minerGpuIndexMap.TryGetValue(logicalIndex, out var physicalIndex)
             ? Gpus.FirstOrDefault(gpu => gpu.Index == physicalIndex)
             : null;
 
-    private static bool IsPoolShareLine(string line) => Regex.IsMatch(line, @"(?i)\b(?:Share accepted|Share rejected by pool|Stale share|Duplicate share|Low difficulty share|Shares:)\b");
     private static string? DetectBlocker(string line)
     {
         if (line.Contains("Cert does not match this payout address and escrow key", StringComparison.OrdinalIgnoreCase)
             || line.Contains("Cannot read escrow delegation cert", StringComparison.OrdinalIgnoreCase)
+            || line.Contains("mining requires an escrow delegation", StringComparison.OrdinalIgnoreCase)
+            || line.Contains("escrow delegation cert does not verify", StringComparison.OrdinalIgnoreCase)
             || line.Contains("escrow delegation cert", StringComparison.OrdinalIgnoreCase) && line.Contains("not found", StringComparison.OrdinalIgnoreCase)) return "cert";
         if (line.Contains("IPFS daemon exited before the API was ready", StringComparison.OrdinalIgnoreCase)
             || line.Contains("IPFS API did not become ready", StringComparison.OrdinalIgnoreCase)
@@ -1063,46 +872,19 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         return null;
     }
 
-    private bool ParseNodeProgress(string line)
-    {
-        var snapshot = _nodeSyncTracker.Observe(line, DateTime.UtcNow);
-        ApplyNodeSyncSnapshot(snapshot);
-        return snapshot.Changed;
-    }
-
-    private void ApplyNodeSyncSnapshot(NodeSyncSnapshot snapshot)
-    {
-        if (!snapshot.Known) return;
-        NodeSyncKnown = true;
-        NodeSyncPercent = snapshot.Percent;
-        NodeStabilitySecondsRemaining = snapshot.StabilitySecondsRemaining;
-        _lastDisplayedSyncPercent = snapshot.Percent ?? -1;
-        if (!_miner.IsRunning)
-            SetStatus(snapshot.Synchronized ? "StatusNodeSynchronized"
-                : snapshot.StabilitySecondsRemaining > 0 ? "StatusNodeStabilizing"
-                : "StatusNodeSynchronizing");
-    }
-
-    private bool ParseModelProgress(string line)
+    private void ParseModelProgress(string line)
     {
         var match = Regex.Match(line, @"(?i)([0-9]+(?:[.,][0-9]+)?)/([0-9]+(?:[.,][0-9]+)?)\s*(?:MB|GB)\s*\((\d{1,3})%\)");
         if (match.Success && int.TryParse(match.Groups[3].Value, out var percent))
         {
             percent = Math.Clamp(percent, 0, 100);
-            var changed = percent != _lastDisplayedModelPercent;
-            _lastDisplayedModelPercent = percent;
             ModelProgress = percent; ModelProgressVisible = percent < 100;
             ModelStatusText = string.Format(T("ModelDownloading"), percent);
-            return changed;
         }
         else if (line.Contains("model loaded", StringComparison.OrdinalIgnoreCase) || line.Contains("solver armed", StringComparison.OrdinalIgnoreCase))
         {
-            var changed = _lastDisplayedModelPercent != 100;
-            _lastDisplayedModelPercent = 100;
             ModelProgress = 100; ModelProgressVisible = false; ModelStatusText = T("ModelReady");
-            return changed;
         }
-        return false;
     }
 
     private void CaptureEscrowKey(string line)
@@ -1130,15 +912,9 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     {
         _logPausedForError = false;
         IsLogPaused = false;
-        while (_pausedLogEntries.Count > 0) AppendVisibleLog(_pausedLogEntries.Dequeue());
+        _journal.Resume();
         NewLogCount = 0;
         Raise(nameof(LogPauseText));
-    }
-
-    public string GetLogText()
-    {
-        var lines = Logs.Select(x => x.DisplayText).Concat(_pausedLogEntries.Select(x => x.DisplayText));
-        return string.Join(Environment.NewLine, lines);
     }
 
     public void SetLanguage(string? language)
@@ -1163,10 +939,15 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
     private void RefreshNodeSyncText()
     {
-        NodeSyncText = IsPoolMode
-            ? T("PoolNoLocalServices") : NodeStabilitySecondsRemaining > 0
-            ? string.Format(T("NodeStabilizing"), NodeStabilitySecondsRemaining)
-            : !NodeSyncKnown ? T("NodeSyncUnknown") : NodeSyncPercent is null ? T("NodeNotSynchronized") : NodeSyncPercent is >= 100 ? T("NodeSynchronized") : string.Format(T("NodeSynchronizingPercent"), NodeSyncPercent);
+        NodeSyncText = IsPoolMode ? T("PoolNoLocalServices") : _nodeSyncDisplay.State switch
+        {
+            NodeSyncState.Synchronized => T("NodeRpcSynchronized"),
+            NodeSyncState.Finalizing => T("StatusNodeFinalizing"),
+            NodeSyncState.Synchronizing when _nodeSyncDisplay.PhasePercent is int percent =>
+                string.Format(T("NodeSynchronizingPercent"), percent),
+            NodeSyncState.Synchronizing => T("StatusNodeSynchronizing"),
+            _ => T("NodeRpcUnavailable")
+        };
     }
 
     private static string T(string key) => Application.Current.TryFindResource(key) as string ?? key;
@@ -1179,12 +960,12 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             StatusForeground = "#FF8493";
             StatusDot = "#FF5F73";
         }
-        else if (key is "StatusNodeUnavailable" or "StatusNvidiaUnavailable" or "StatusNoGpu" or "StatusNodeSyncRequired" or "StatusNodeSynchronizing" or "StatusNodeStabilizing")
+        else if (key is "StatusNodeUnavailable" or "StatusNvidiaUnavailable" or "StatusNoGpu" or "StatusNodeSyncRequired" or "StatusNodeSynchronizing" or "StatusNodeFinalizing")
         {
             StatusForeground = "#F2C66D";
             StatusDot = "#F2B84B";
         }
-        else if (key is "StatusMining" or "StatusMiningStarting" or "StatusNodeOnline")
+        else if (key is "StatusMining" or "StatusMiningStarting" or "StatusNodeOnline" or "StatusNodeSynchronized")
         {
             StatusForeground = "#8CF8FB";
             StatusDot = "#22E5EA";
@@ -1250,13 +1031,9 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     }
     private async Task OnNodeExitedAsync(int code)
     {
-        _nodeReachable = false;
-        _nodeSyncTracker.Reset(DateTime.UtcNow);
+        ResetNodeSync();
         if (!_nodeStopRequested && !_shutdownStarted)
         {
-            NodeSyncKnown = false;
-            NodeSyncPercent = null;
-            NodeStabilitySecondsRemaining = 0;
             SetStatus("StatusNodeUnavailable");
             AddApplicationLog(string.Format(T("LogNodeExited"), code), LogSeverity.Warning);
             if (_miner.IsRunning)
@@ -1280,17 +1057,6 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         StartCommand.Raise(); StopCommand.Raise(); StartNodeCommand.Raise(); StopNodeCommand.Raise(); ApplyPowerCommand.Raise(); RefreshCommand.Raise();
     }
 
-    private void ResetExternalNodeSyncState()
-    {
-        if (IsPoolMode || _miner.IsRunning || _node.IsOwnedRunning) return;
-        NodeSyncKnown = false;
-        NodeSyncPercent = null;
-        NodeStabilitySecondsRemaining = 0;
-        _lastDisplayedSyncPercent = -1;
-        _nodeReachable = false;
-        _nodeSyncTracker.Reset(DateTime.UtcNow);
-    }
-
     public void SetWindowPlacement(double width, double height, double left, double top, bool maximized)
     {
         if (width >= 960) _settings.WindowWidth = width;
@@ -1302,6 +1068,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     {
         _settings.Language = Language; _settings.Wallet = Wallet; _settings.MinerBackend = IsSuprnovaMiner ? "suprnova" : "reference"; _settings.MiningMode = IsPoolMode ? "pool" : "solo";
         _settings.NodeAddress = NodeAddress; _settings.NodePort = NodePort; _settings.PoolAddress = PoolAddress;
+        _settings.LogMode = LogMode.ToString();
         _settings.SuprnovaMinerPath = SuprnovaMinerPath; _settings.SuprnovaWorker = SuprnovaWorker; _settings.SuprnovaPoolAddress = SuprnovaPoolAddress;
         _settings.Gpus = Gpus.ToDictionary(x => x.Uuid, x => new GpuPreference { Selected = x.IsSelected, TierId = x.SelectedTier?.Id ?? "auto", PowerLimit = x.PowerLimit }, StringComparer.OrdinalIgnoreCase);
         await _settingsService.SaveAsync(_settings, CancellationToken.None);
@@ -1331,7 +1098,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         try { await SaveSettingsAsync(); } catch { }
         await finalRewards;
         await _historyWrite;
-        await _miner.DisposeAsync(); await _node.DisposeAsync(); _statsApi.Dispose(); _rewardService.Dispose(); _lifetime.Dispose();
+        await _miner.DisposeAsync(); await _node.DisposeAsync(); _nodeSyncService.Dispose(); _statsApi.Dispose(); _rewardService.Dispose(); _lifetime.Dispose();
     }
 
     public async ValueTask DisposeAsync() => await ShutdownAsync();

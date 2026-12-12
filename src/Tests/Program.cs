@@ -11,25 +11,9 @@ void Check(bool condition, string name)
 
 await SessionHistoryTests.RunAsync(Check);
 
+await ActivityLogTests.RunAsync(Check, args.Length == 1 && int.TryParse(args[0], out var nodePort) ? nodePort : null);
+
 var start = new DateTime(2026, 9, 2, 8, 0, 0, DateTimeKind.Utc);
-var tracker = new NodeSyncTracker();
-tracker.Reset(start);
-var firstHundred = tracker.Observe("[NODE] IBD: Processed 118979 blocks (100%)", start.AddSeconds(10));
-Check(!firstHundred.Synchronized && firstHundred.Percent == 99, "IBD phase 100 must not mean synchronized");
-tracker.Observe("[NODE] IBD with peer 1.2.3.4:22111 completed successfully", start.AddSeconds(11));
-tracker.Observe("[NODE] IBD started with peer 5.6.7.8:22111", start.AddSeconds(12));
-Check(!tracker.Tick(start.AddSeconds(60)).Synchronized, "a new IBD cycle must cancel completion");
-tracker.Observe("[NODE] IBD with peer 5.6.7.8:22111 completed successfully", start.AddSeconds(61));
-var stabilizing = tracker.Tick(start.AddSeconds(62));
-Check(!stabilizing.Synchronized && stabilizing.StabilitySecondsRemaining == 29, "completion must expose the stabilization countdown");
-Check(!tracker.Tick(start.AddSeconds(90)).Synchronized, "completion must remain in the 30-second stabilization window");
-Check(tracker.Tick(start.AddSeconds(91)).Synchronized, "stable completed IBD must synchronize without requiring a later relay block");
-
-var alreadySynced = new NodeSyncTracker();
-alreadySynced.Reset(start);
-alreadySynced.Observe("[NODE] Accepted block 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef via relay", start.AddSeconds(1));
-Check(alreadySynced.Tick(start.AddSeconds(31)).Synchronized, "a node already synchronized before launch must be recognized after the stability window");
-
 var parser = new MinerLogParser();
 var solo = parser.Parse("Found a block on #0: abc", new MinerStats(), false);
 Check(solo.Accepted == 0, "found block must not be counted before submission");
@@ -37,6 +21,8 @@ solo = parser.Parse("Block submitted successfully!", solo, false);
 Check(solo.Accepted == 1, "successful solo submission must count once");
 solo = parser.Parse("[NODE] Accepted block 0123456789abcdef via relay", solo, false);
 Check(solo.Accepted == 1, "relayed node block must not affect miner counters");
+solo = parser.Parse("Failed submitting block: stale", solo, false);
+Check(solo.Rejected == 1, "Keryx solo submission failure counts as rejected");
 
 var pool = parser.Parse("Shares: Accepted: 12 Stale: 1 Low difficulty: 2 Duplicate: 3 Pending: 4", new MinerStats(), true);
 Check(pool.Accepted == 12 && pool.Rejected == 6, "pool summary counters");

@@ -3,6 +3,7 @@ namespace PmnMinerApp.Models;
 public sealed class UserSettings
 {
     public string Language { get; set; } = "fr";
+    public string LogMode { get; set; } = "Pruned";
     public string Wallet { get; set; } = "";
     public string MinerBackend { get; set; } = "reference";
     public string MiningMode { get; set; } = "solo";

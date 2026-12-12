@@ -13,7 +13,7 @@ public sealed class MinerService : IAsyncDisposable
     private long _generation;
     public bool IsRunning => _process is { HasExited: false };
     internal long Generation => Volatile.Read(ref _generation);
-    public event Action<string, long>? LineReceived;
+    public event Action<string, LogStream, long>? LineReceived;
     public event Action<int>? Exited;
 
     public async Task StartAsync(
@@ -54,8 +54,8 @@ public sealed class MinerService : IAsyncDisposable
                 psi.Environment["IPFS_PATH"] = Path.Combine(psi.WorkingDirectory, ".ipfs");
             var generation = ++_generation;
             var p = new Process { StartInfo = psi, EnableRaisingEvents = true };
-            p.OutputDataReceived += (_, e) => OnOutput(p, generation, e.Data);
-            p.ErrorDataReceived += (_, e) => OnOutput(p, generation, e.Data);
+            p.OutputDataReceived += (_, e) => OnOutput(p, generation, e.Data, LogStream.Stdout);
+            p.ErrorDataReceived += (_, e) => OnOutput(p, generation, e.Data, LogStream.Stderr);
             p.Exited += (_, _) => OnExited(p, generation);
             _process = p;
             try
@@ -89,10 +89,10 @@ public sealed class MinerService : IAsyncDisposable
         finally { _gate.Release(); }
     }
 
-    private void OnOutput(Process process, long generation, string? line)
+    private void OnOutput(Process process, long generation, string? line, LogStream stream)
     {
-        if (!ReferenceEquals(_process, process) || generation != _generation || string.IsNullOrWhiteSpace(line)) return;
-        LineReceived?.Invoke(line, generation);
+        if (!ReferenceEquals(_process, process) || generation != _generation || line is null) return;
+        LineReceived?.Invoke(line, stream, generation);
     }
 
     private void OnExited(Process process, long generation)

@@ -234,6 +234,30 @@ public partial class MainWindow : Window
         }
     }
 
+    private void ShowLogGroup_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: ActivityLogRow row })
+            new LogGroupWindow(row.GroupText) { Owner = this }.ShowDialog();
+    }
+
+    private async void ExportRawLog_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new SaveFileDialog
+        {
+            Filter = "Text (*.log)|*.log",
+            FileName = $"PMN-Miner-App-{DateTime.Now:yyyyMMdd-HHmmss}.log"
+        };
+        if (dialog.ShowDialog(this) != true) return;
+        try
+        {
+            await File.WriteAllLinesAsync(dialog.FileName, _vm.GetRawLogSnapshot().Select(entry => entry.ExportText));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
     private async void Window_Closing(object? sender, CancelEventArgs e)
     {
         if (_allowClose) return;

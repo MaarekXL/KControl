@@ -100,7 +100,7 @@ public sealed partial class MinerLogParser
     [GeneratedRegex(@"(?i)\bBlock submitted successfully\b")]
     private static partial Regex SoloAccepted();
 
-    [GeneratedRegex(@"(?i)\b(?:Block rejected|Block submission failed|Failed to submit block)\b")]
+    [GeneratedRegex(@"(?i)\b(?:Block rejected|Block submission failed|Failed to submit block|Failed submitting block)\b")]
     private static partial Regex SoloRejected();
 }
 

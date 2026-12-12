@@ -28,14 +28,13 @@
  <sys:String x:Key="Memory" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">MEMORY / HASHRATE</sys:String>
  <sys:String x:Key="Commands" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Controls</sys:String>
  <sys:String x:Key="StartMiner" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">▶  START</sys:String>
- <sys:String x:Key="StartMinerCountdown" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">▶  START ({0}s)</sys:String>
  <sys:String x:Key="StopMiner" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">■  STOP</sys:String>
  <sys:String x:Key="Refresh" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">↻  REFRESH</sys:String>
  <sys:String x:Key="StartNode" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">START NODE</sys:String>
  <sys:String x:Key="StopNode" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">STOP NODE</sys:String>
  <sys:String x:Key="ActivityLog" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Activity log</sys:String>
  <sys:String x:Key="ResumeLive" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">RESUME LIVE</sys:String>
- <sys:String x:Key="CopyLog" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">COPY LOG</sys:String>
+ <sys:String x:Key="CopyLog" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">COPY VIEW</sys:String>
  <sys:String x:Key="CommunityFrontend" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Parmeton Network  ·  Community application</sys:String>
 
  <sys:String x:Key="MinerAuthorization" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">MINER AUTHORIZATION</sys:String>
@@ -68,7 +67,6 @@
  <sys:String x:Key="StatusNodeOnline" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Node connected</sys:String>
  <sys:String x:Key="StatusNodeSynchronized" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Node synchronized</sys:String>
  <sys:String x:Key="StatusNodeSynchronizing" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Node synchronizing…</sys:String>
- <sys:String x:Key="StatusNodeStabilizing" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Node stability check…</sys:String>
  <sys:String x:Key="StatusNodeSyncRequired" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Synchronization required</sys:String>
  <sys:String x:Key="StatusAuthorizationRequired" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Authorization required</sys:String>
  <sys:String x:Key="StatusIpfsError" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">IPFS error</sys:String>
@@ -76,11 +74,8 @@
  <sys:String x:Key="StatusStopping" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Stopping…</sys:String>
  <sys:String x:Key="StatusStartFailed" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Start failed</sys:String>
 
- <sys:String x:Key="NodeSyncUnknown" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Synchronization: unknown</sys:String>
- <sys:String x:Key="NodeNotSynchronized" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Synchronization: not complete</sys:String>
  <sys:String x:Key="NodeSynchronized" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Synchronization: complete</sys:String>
  <sys:String x:Key="NodeSynchronizingPercent" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Synchronization: {0}%</sys:String>
- <sys:String x:Key="NodeStabilizing" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Synchronization completed — waiting {0}s to ensure that no new IBD phase starts.</sys:String>
  <sys:String x:Key="ModelDownloading" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Model download: {0}%</sys:String>
  <sys:String x:Key="ModelReady" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Model loaded</sys:String>
  <sys:String x:Key="PoolNoLocalServices" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">No local node or wallet authorization required</sys:String>
@@ -90,11 +85,9 @@
  <sys:String x:Key="ServiceStanding" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Service status: {0}</sys:String>
  <sys:String x:Key="LogPausedError" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Error detected — log paused</sys:String>
  <sys:String x:Key="LogPausedCount" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Log paused — {0} new</sys:String>
- <sys:String x:Key="LogLinesSkipped" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Log saturated: {0} old lines were skipped.</sys:String>
 
  <sys:String x:Key="ConfigurationInvalid" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Invalid configuration</sys:String>
  <sys:String x:Key="SettingsLoadFailed" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Saved settings could not be loaded; defaults were restored</sys:String>
- <sys:String x:Key="LogNodeMissing" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">No keryxd node is listening on {0}:{1}.</sys:String>
  <sys:String x:Key="LogInvalidPool" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Invalid pool address. Expected format: stratum+tcp://host:port or stratum+ssl://host:port.</sys:String>
  <sys:String x:Key="LogPoolNotReachable" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">The pool did not answer the connection test. The miner will still start and handle reconnections.</sys:String>
  <sys:String x:Key="LogInvalidWallet" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Invalid address: use the complete address beginning with keryx:.</sys:String>
@@ -113,7 +106,6 @@
  <sys:String x:Key="LogNodeMissingExe" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">keryxd.exe was not found in the keryxd folder.</sys:String>
  <sys:String x:Key="LogIpfsPortChanged" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">IPFS: port {0} was busy; the gateway now uses port {1}.</sys:String>
  <sys:String x:Key="LogIpfsTempRemoved" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">IPFS: stale blocks/.temp data was removed safely. Models and block data were not touched.</sys:String>
- <sys:String x:Key="LogRepeatedRelayWarning" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Node network warning repeated {0} times in the last interval.</sys:String>
  <sys:String x:Key="LogStatsPortChanged" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Statistics: port {0} was busy; the miner will use port {1}.</sys:String>
  <sys:String x:Key="LogPowerApplied" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">GPU {0}: power limit set to {1:0.#} W.</sys:String>
  <sys:String x:Key="LogPowerRestored" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">GPU {0}: power limit restored to {1:0.#} W.</sys:String>
@@ -190,4 +182,13 @@
  <sys:String x:Key="HistoryNetFormula" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Credited KRX × reference price − GPU electricity cost</sys:String>
  <sys:String x:Key="HistoryInvalidKrxPrice" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Enter a nonnegative KRX price with up to seven decimal places, or leave it blank.</sys:String>
  <sys:String x:Key="HistoryValuationSaved" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Rates saved.</sys:String>
+ <sys:String x:Key="ActivityLogFilter" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Activity log view</sys:String>
+ <sys:String x:Key="ActivityLogFull" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Full</sys:String>
+ <sys:String x:Key="ActivityLogPruned" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Pruned</sys:String>
+ <sys:String x:Key="ActivityLogMinimal" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Minimal</sys:String>
+ <sys:String x:Key="ActivityLogOpenGroup" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Show grouped messages</sys:String>
+ <sys:String x:Key="ExportRawLog" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">EXPORT RAW</sys:String>
+ <sys:String x:Key="StatusNodeFinalizing" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Finalizing sync</sys:String>
+ <sys:String x:Key="NodeRpcSynchronized" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Node synchronized · 100%</sys:String>
+ <sys:String x:Key="NodeRpcUnavailable" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">Node unreachable</sys:String>
 </ResourceDictionary>

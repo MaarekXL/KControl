@@ -2,6 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:PmnMinerApp.Controls"
+        xmlns:models="clr-namespace:PmnMinerApp.Models"
         Title="PMN Miner App" Icon="Resources/PmnMinerApp.ico" Width="1260" Height="870" MinWidth="1040" MinHeight="720"
         Background="{StaticResource Canvas}" Foreground="{StaticResource Ink}" WindowStartupLocation="CenterScreen"
         FontFamily="{StaticResource BodyFont}" FontSize="13" UseLayoutRounding="True" Closing="Window_Closing">
@@ -392,7 +393,14 @@
                                            Visibility="{Binding IsLogPaused, Converter={StaticResource BoolVisibility}}"/>
                                 <Button Content="{DynamicResource ResumeLive}" Click="ResumeLog_Click" MinHeight="26" Padding="8,4" Margin="0,0,6,0"
                                         Visibility="{Binding IsLogPaused, Converter={StaticResource BoolVisibility}}"/>
-                                <Button Content="{DynamicResource CopyLog}" Click="CopyLog_Click" MinHeight="26" Padding="8,4"/>
+                                <ComboBox x:Name="LogModePicker" Width="92" Margin="0,0,8,0" SelectedValuePath="Tag"
+                                          SelectedValue="{Binding LogMode, Mode=TwoWay}" AutomationProperties.Name="{DynamicResource ActivityLogFilter}">
+                                    <ComboBoxItem Content="{DynamicResource ActivityLogFull}" Tag="{x:Static models:ActivityLogMode.Full}"/>
+                                    <ComboBoxItem Content="{DynamicResource ActivityLogPruned}" Tag="{x:Static models:ActivityLogMode.Pruned}"/>
+                                    <ComboBoxItem Content="{DynamicResource ActivityLogMinimal}" Tag="{x:Static models:ActivityLogMode.Minimal}"/>
+                                </ComboBox>
+                                <Button Content="{DynamicResource CopyLog}" Click="CopyLog_Click" MinHeight="26" Padding="8,4" Margin="0,0,6,0"/>
+                                <Button Content="{DynamicResource ExportRawLog}" Click="ExportRawLog_Click" MinHeight="26" Padding="8,4"/>
                             </StackPanel>
                         </Grid>
                     </Border>
@@ -422,7 +430,16 @@
                             </Style>
                         </ListBox.ItemContainerStyle>
                         <ListBox.ItemTemplate>
-                            <DataTemplate><TextBox Text="{Binding DisplayText, Mode=OneWay}" Foreground="{Binding Foreground}" Style="{StaticResource LogLine}"/></DataTemplate>
+                            <DataTemplate>
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="{Binding RepeatText}" Tag="{Binding}"
+                                            Click="ShowLogGroup_Click" MinHeight="19" Padding="5,1" Margin="5,0,0,0"
+                                            VerticalAlignment="Top" ToolTip="{DynamicResource ActivityLogOpenGroup}"
+                                            AutomationProperties.Name="{DynamicResource ActivityLogOpenGroup}"
+                                            Visibility="{Binding CanExpand, Converter={StaticResource BoolVisibility}}"/>
+                                    <TextBox Text="{Binding DisplayText, Mode=OneWay}" Foreground="{Binding Foreground}" Style="{StaticResource LogLine}"/>
+                                </DockPanel>
+                            </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
                 </Grid>
@@ -431,7 +448,7 @@
         <Border Grid.Row="2" Background="#0A1126" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0">
             <DockPanel Margin="24,0" LastChildFill="False">
                 <TextBlock DockPanel.Dock="Left" Text="{DynamicResource CommunityFrontend}" Style="{StaticResource Caption}" VerticalAlignment="Center"/>
-                <TextBlock DockPanel.Dock="Right" Text="v0.9.7  ·  Keryx H18" Style="{StaticResource Caption}" FontFamily="{StaticResource BodyFont}" VerticalAlignment="Center"/>
+                <TextBlock DockPanel.Dock="Right" Text="v0.9.8  ·  Keryx H18" Style="{StaticResource Caption}" FontFamily="{StaticResource BodyFont}" VerticalAlignment="Center"/>
             </DockPanel>
         </Border>
     </Grid>

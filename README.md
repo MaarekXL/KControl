@@ -23,6 +23,12 @@ Open **Session history** to review past sessions and export a CSV. Each session 
 
 The power card and history show GPU energy in kWh using measured power samples. Energy and average hashrate cover sampled intervals, and gaps are skipped. Set an optional electricity rate in €/kWh for the active and future sessions. Enter a reference price in €/KRX with up to seven decimals. The estimate values credited KRX at that price and subtracts the recorded GPU electricity cost. Changing the reference price recalculates past sessions and CSV exports. Session records and valuation settings are stored locally in `%LOCALAPPDATA%\PmnMinerApp\sessions`.
 
+## Activity Log and solo readiness
+
+The Activity Log captures the current run's miner, node and application messages. Choose **Full**, **Pruned** or **Minimal**. Pruned groups recurring telemetry and relay messages. Open a group with its count button. **Copy view** copies the current projection, and **Export raw** saves every captured line, including lines received while the view is paused. The filter choice is saved on exit.
+
+Solo start uses the configured local node's gRPC `GetSyncStatus` response. The IBD percentage reports phase progress. Start becomes available when the node confirms synchronization and the remaining launch checks pass. The app verifies the node again before launch.
+
 ## Build and test
 
 Run these commands from the repository root with the .NET SDK on Windows.
